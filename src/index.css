@@ -21,14 +21,14 @@
   --lime-hover: #c0d670;
   --lime-fg: #0a0a0a;
   --lime-text: #b1c85f;
-  --lime-tint: rgba(177, 200, 95, 0.12);
-  --lime-border: rgba(177, 200, 95, 0.36);
+  --lime-tint: rgba(177, 200, 95, 0.08);
+  --lime-border: rgba(177, 200, 95, 0.55);
   --red: #ba0001;
   --red-hover: #d10a0b;
   --red-fg: #ffffff;
   --red-text: #e03a3b;
-  --red-tint: rgba(186, 0, 1, 0.18);
-  --red-border: rgba(186, 0, 1, 0.5);
+  --red-tint: rgba(186, 0, 1, 0.11);
+  --red-border: rgba(186, 0, 1, 0.6);
   --inv-bg: #ffffff;
   --inv-fg: #0a0a0a;
 }
