@@ -371,7 +371,7 @@ export function InvestorWorkspace({
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--fg)] flex flex-col lg:flex-row">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-60 lg:flex-col lg:fixed lg:inset-y-0 bg-[var(--bg)] border-r border-[var(--border)] px-4 py-6 justify-between">
+      <aside className="hidden lg:flex lg:w-60 lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 overflow-y-auto bg-[var(--bg)] border-r border-[var(--border)] px-4 py-6 justify-between">
         <div className="space-y-7">
           <div className="px-2 flex items-center justify-between gap-2">
             <button
@@ -477,7 +477,7 @@ export function InvestorWorkspace({
         </div>
       </header>
 
-      <main className="relative flex-1 lg:pl-60 pb-24 lg:pb-12 overflow-x-hidden">
+      <main className="relative flex-1 lg:ml-60 pb-24 lg:pb-12 overflow-x-hidden">
         <div
           aria-hidden="true"
           className="pointer-events-none fixed top-0 right-0 left-0 lg:left-60 h-64 overflow-hidden"

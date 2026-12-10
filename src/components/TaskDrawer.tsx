@@ -68,7 +68,20 @@ export function TaskDrawer({ startup, task, onClose, onStartupUpdated }: Props) 
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      // Ignore
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = task.outreachScript;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1800);
+      } catch {
+        // Ignore
+      }
     }
   }
 
@@ -161,8 +174,14 @@ export function TaskDrawer({ startup, task, onClose, onStartupUpdated }: Props) 
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-[2px]">
-      <div className="w-full max-w-xl bg-[var(--bg)] text-[var(--fg)] border-l border-[var(--border)] h-full flex flex-col">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-[2px]"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-xl bg-[var(--bg)] text-[var(--fg)] border-l border-[var(--border)] h-full flex flex-col"
+      >
         <div className="px-5 py-4 border-b border-[var(--border)] flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-semibold text-[var(--lime-text)]">
