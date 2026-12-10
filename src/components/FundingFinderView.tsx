@@ -88,17 +88,17 @@ export function FundingFinderView({ user, startup, onUserUpdated }: Props) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold text-[var(--fg-muted)]">
-            {market.flag} {market.name} · Demo directory
+          <p className="font-mono text-xs text-[var(--fg-muted)] tracking-tight uppercase">
+            + {market.name} · Demo directory
           </p>
-          <h1 className="text-2xl font-bold mt-0.5">Funding</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight mt-1">Funding</h1>
         </div>
 
         <button
           type="button"
           disabled={matching}
           onClick={handleRunAiMatch}
-          className="min-h-[42px] px-4 py-2 rounded-xl bg-[var(--lime)] hover:bg-[var(--lime-hover)] disabled:opacity-60 text-[#0A0A0A] text-xs font-bold inline-flex items-center gap-2 cursor-pointer"
+          className="min-h-[42px] px-5 py-2 rounded-full bg-[var(--lime)] hover:bg-[var(--lime-hover)] disabled:opacity-60 text-[#050505] text-xs font-bold inline-flex items-center gap-2 cursor-pointer"
         >
           {matching ? (
             <>
@@ -120,7 +120,7 @@ export function FundingFinderView({ user, startup, onUserUpdated }: Props) {
         </div>
       )}
 
-      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-4 flex flex-wrap items-center gap-3">
+      <div className="surface-panel rounded-[22px] p-4 flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[200px]">
           <Search className="w-4 h-4 text-[var(--fg-subtle)] absolute left-3 top-1/2 -translate-y-1/2" />
           <input

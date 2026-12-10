@@ -17,7 +17,8 @@ import type {
   WebSource,
 } from '../src/types.ts';
 
-const MODEL_NAME = 'gemini-4-hydrogen';
+const PRIMARY_MODEL = 'gemini-2.5-flash';
+const FALLBACK_MODEL = 'gemini-2.5-flash-lite';
 
 function getAiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -93,18 +94,36 @@ function tryParseJson<T>(rawText: string | undefined): T | null {
   }
 }
 
+async function callModelWithFallback(
+  ai: GoogleGenAI,
+  contents: string,
+  config: Record<string, unknown>
+) {
+  try {
+    return await ai.models.generateContent({
+      model: PRIMARY_MODEL,
+      contents,
+      config,
+    });
+  } catch {
+    return await ai.models.generateContent({
+      model: FALLBACK_MODEL,
+      contents,
+      config,
+    });
+  }
+}
+
 async function generateStructuredJson<T>(params: {
   prompt: string;
   useSearch?: boolean;
 }): Promise<{ data: T; sources: WebSource[] }> {
   const ai = getAiClient();
-  const response = await ai.models.generateContent({
-    model: MODEL_NAME,
-    contents: params.prompt,
-    config: {
-      ...(params.useSearch ? { tools: [{ googleSearch: {} }] } : { responseMimeType: 'application/json' }),
-      thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-    },
+  const response = await callModelWithFallback(ai, params.prompt, {
+    ...(params.useSearch
+      ? { tools: [{ googleSearch: {} }] }
+      : { responseMimeType: 'application/json' }),
+    thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
   });
 
   const sources = params.useSearch ? extractGroundingSources(response) : [];
@@ -113,15 +132,14 @@ async function generateStructuredJson<T>(params: {
     return { data: parsed, sources };
   }
 
-  // Automatic strict JSON repair pass if model returned conversational prose around JSON
-  const repair = await ai.models.generateContent({
-    model: MODEL_NAME,
-    contents: `Convert the following content into strict, valid JSON matching the exact schema requested. Do not add markdown fences or commentary.\n\nCONTENT:\n${response.text || ''}`,
-    config: {
+  const repair = await callModelWithFallback(
+    ai,
+    `Convert the following content into strict, valid JSON matching the exact schema requested. Do not add markdown fences or commentary.\n\nCONTENT:\n${response.text || ''}`,
+    {
       responseMimeType: 'application/json',
       thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-    },
-  });
+    }
+  );
   const repaired = tryParseJson<T>(repair.text);
   if (repaired === null) {
     throw new Error('The AI returned an unexpected format. Please try again.');
@@ -657,7 +675,7 @@ export async function askTaskAssistant(params: {
   const ai = getAiClient();
   const market = getMarketById(params.startup.targetMarketId);
 
-  const systemInstruction = `You are a friendly, practical startup mentor inside FirstHundred helping a founder finish today's customer task with ${params.startup.budgetLabel} in ${market.name}.
+  const systemInstruction = `You are a friendly, practical startup mentor inside Growthly helping a founder finish today's customer task with ${params.startup.budgetLabel} in ${market.name}.
 Startup: ${params.startup.name} — ${params.startup.ideaDescription}
 Target Market: ${market.name} (${market.currency}, languages: ${market.languages.join(', ')})
 Task (Day ${params.task.dayNumber}): ${params.task.title}
@@ -673,13 +691,9 @@ Keep answers casual, brief, and immediately usable. Never suggest paid ads for a
 
   const prompt = `${historyText ? `Chat so far:\n${historyText}\n\n` : ''}Founder: ${params.question}`;
 
-  const response = await ai.models.generateContent({
-    model: MODEL_NAME,
-    contents: prompt,
-    config: {
-      systemInstruction,
-      thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-    },
+  const response = await callModelWithFallback(ai, prompt, {
+    systemInstruction,
+    thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
   });
 
   return (response.text || 'I could not generate a reply right now—please try again.').trim();

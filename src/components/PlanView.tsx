@@ -48,22 +48,22 @@ export function PlanView({ startup, onStartupUpdated, onOpenTask, onGoToMarket }
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold text-[var(--fg-muted)]">
-            {market.flag} {market.name} · {startup.budgetLabel}
+          <p className="font-mono text-xs text-[var(--fg-muted)] tracking-tight uppercase">
+            + {market.name} · {startup.budgetLabel}
           </p>
-          <h1 className="text-2xl font-bold mt-0.5">Execution plan</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight mt-1">Execution plan</h1>
         </div>
 
         <button
           type="button"
           onClick={onGoToMarket}
-          className="min-h-[40px] px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
+          className="min-h-[40px] px-4 py-2 rounded-full border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-strong)] text-xs font-semibold cursor-pointer"
         >
           Switch country
         </button>
       </div>
 
-      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="surface-panel rounded-[22px] p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {[7, 14, 30, 90].map((d) => (
             <button
@@ -172,19 +172,30 @@ export function PlanView({ startup, onStartupUpdated, onOpenTask, onGoToMarket }
                         <div className="w-5 h-5 rounded-full border-2 border-[var(--border-strong)]" />
                       )}
                     </div>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-x-2 text-xs text-[var(--fg-muted)]">
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--fg-muted)]">
                         <span className="font-bold text-[var(--lime-text)]">Day {task.dayNumber}</span>
+                        {task.deadlineDate && (
+                          <span className="font-mono text-[11px]">· Due {task.deadlineDate}</span>
+                        )}
                         <span>· {task.channel}</span>
                         <span className="inline-flex items-center gap-1">
                           · <Clock className="w-3 h-3" /> {task.estimatedMinutes}m
                         </span>
+                        <span className="px-2 py-0.5 rounded-full bg-[var(--lime-tint)] border border-[var(--lime-border)] text-[10px] font-bold text-[var(--lime-text)]">
+                          {task.estimatedCost || '€0'}
+                        </span>
                       </div>
-                      <p className={`text-sm font-bold mt-0.5 ${done ? 'line-through' : ''}`}>
+                      <p className={`text-sm font-bold ${done ? 'line-through' : ''}`}>
                         {task.title}
                       </p>
+                      {task.successMetric && (
+                        <p className="text-xs text-[var(--fg-muted)]">
+                          <strong className="text-[var(--fg)]">KPI:</strong> {task.successMetric}
+                        </p>
+                      )}
                       {task.adaptedNote && (
-                        <p className="text-xs text-[var(--lime-text)] font-medium mt-0.5">
+                        <p className="text-xs text-[var(--lime-text)] font-medium">
                           Adapted: {task.adaptedNote}
                         </p>
                       )}

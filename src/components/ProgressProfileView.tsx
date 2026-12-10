@@ -1,19 +1,38 @@
 import { useState } from 'react';
-import { CheckCircle2, Eye, EyeOff, ExternalLink, FileText, Flame, Edit3 } from 'lucide-react';
+import {
+  CheckCircle2,
+  Edit3,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  FileText,
+  Flame,
+  Mail,
+} from 'lucide-react';
 import { getMarketById } from '../data/markets.ts';
 import { updateStartupVisibility } from '../lib/firestoreService.ts';
-import type { PublicProfileSettings, StartupProfile } from '../types.ts';
+import { isGuestEmail } from '../lib/localStore.ts';
+import type { PublicProfileSettings, StartupProfile, UserAccount } from '../types.ts';
 
 interface Props {
+  user: UserAccount;
   startup: StartupProfile;
   onStartupUpdated: (startup: StartupProfile) => void;
   onEditInputs: () => void;
+  onOpenAttachEmail: () => void;
 }
 
-export function ProgressProfileView({ startup, onStartupUpdated, onEditInputs }: Props) {
+export function ProgressProfileView({
+  user,
+  startup,
+  onStartupUpdated,
+  onEditInputs,
+  onOpenAttachEmail,
+}: Props) {
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const market = getMarketById(startup.targetMarketId);
   const completedTasks = (startup.plan?.tasks || []).filter((t) => t.status === 'completed');
+  const hasSavedEmail = !isGuestEmail(user.email);
 
   async function toggleSetting(key: keyof PublicProfileSettings) {
     setSavingKey(key);
@@ -24,6 +43,8 @@ export function ProgressProfileView({ startup, onStartupUpdated, onEditInputs }:
       };
       const updated = await updateStartupVisibility(startup, next);
       onStartupUpdated(updated);
+    } catch {
+      // Preserve current visibility state on transient network failure
     } finally {
       setSavingKey(null);
     }
@@ -33,16 +54,16 @@ export function ProgressProfileView({ startup, onStartupUpdated, onEditInputs }:
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold text-[var(--fg-muted)]">
+          <p className="font-mono text-xs text-[var(--fg-muted)] tracking-tight">
             {market.flag} {market.name} · {startup.stage}
           </p>
-          <h1 className="text-2xl font-bold mt-0.5">{startup.name}</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight mt-1">{startup.name}</h1>
         </div>
 
         <button
           type="button"
           onClick={onEditInputs}
-          className="min-h-[40px] px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+          className="min-h-[40px] px-4 py-2 rounded-full border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-strong)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
         >
           <Edit3 className="w-3.5 h-3.5" />
           Edit info
@@ -55,13 +76,13 @@ export function ProgressProfileView({ startup, onStartupUpdated, onEditInputs }:
           { label: 'Contacted', value: String(startup.leadsContacted) },
           { label: 'Replies', value: String(startup.repliesReceived) },
           { label: 'Streak', value: `${startup.streakDays}d`, icon: true },
-        ].map((stat) => (
-          <div
-            key={stat.label}
-            className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-4"
-          >
-            <p className="text-xs text-[var(--fg-muted)]">{stat.label}</p>
-            <p className="text-2xl font-bold tabular-nums mt-1 flex items-center gap-1.5">
+        ].map((stat, idx) => (
+          <div key={stat.label} className="surface-panel rounded-[22px] p-4">
+            <div className="flex items-center justify-between text-xs text-[var(--fg-muted)]">
+              <span>{stat.label}</span>
+              <span className="font-mono text-[10px] text-[var(--fg-subtle)]">0{idx + 1}</span>
+            </div>
+            <p className="text-2xl font-extrabold tabular-nums mt-1.5 flex items-center gap-1.5">
               {stat.icon && <Flame className="w-5 h-5 text-[var(--red-text)]" />}
               {stat.value}
             </p>
@@ -69,7 +90,31 @@ export function ProgressProfileView({ startup, onStartupUpdated, onEditInputs }:
         ))}
       </div>
 
-      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 space-y-3">
+      {/* Optional Email Save Card */}
+      <div className="surface-panel rounded-[22px] p-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-base font-bold">Saved workspace email</h2>
+          <p className="text-xs text-[var(--fg-muted)] mt-0.5">
+            {hasSavedEmail
+              ? `Linked to ${user.email} — all plans, research, and proof are stored under this email.`
+              : 'Attach your email to save your constructions and return to them anytime.'}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onOpenAttachEmail}
+          className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition ${
+            hasSavedEmail
+              ? 'border border-[var(--lime-border)] bg-[var(--lime-tint)] text-[var(--fg)]'
+              : 'bg-[var(--lime)] hover:bg-[var(--lime-hover)] text-[#050505]'
+          }`}
+        >
+          <Mail className="w-3.5 h-3.5" />
+          {hasSavedEmail ? 'Manage email' : 'Attach email'}
+        </button>
+      </div>
+
+      <div className="surface-panel rounded-[22px] p-5 space-y-3">
         <div className="flex items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-bold">Profile visibility</h2>
@@ -81,9 +126,9 @@ export function ProgressProfileView({ startup, onStartupUpdated, onEditInputs }:
             type="button"
             disabled={savingKey !== null}
             onClick={() => toggleSetting('isPublic')}
-            className={`min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition ${
+            className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition ${
               startup.publicSettings.isPublic
-                ? 'bg-[var(--lime)] text-[#0A0A0A]'
+                ? 'bg-[var(--lime)] text-[#050505]'
                 : 'bg-[var(--surface-2)] text-[var(--fg-muted)]'
             }`}
           >
@@ -129,7 +174,7 @@ export function ProgressProfileView({ startup, onStartupUpdated, onEditInputs }:
         </div>
       </div>
 
-      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 space-y-4">
+      <div className="surface-panel rounded-[22px] p-5 space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-bold">Proof log ({completedTasks.length})</h2>
           {startup.channelsTested.length > 0 && (

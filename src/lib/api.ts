@@ -13,57 +13,113 @@ import type {
   TaskAssistantMessage,
   TaskEvidence,
 } from '../types.ts';
+import {
+  buildLocalBusinessAnalysis,
+  buildLocalExecutionPlan,
+  buildLocalFunderMatches,
+  buildLocalInvestorStartupMatches,
+  buildLocalMarketSnapshot,
+  buildLocalMarketSuggestions,
+  buildLocalPartnerMatches,
+  buildLocalPlanAdaptation,
+  buildLocalTaskMentorReply,
+} from './localStrategyEngine.ts';
 
-async function apiRequest<T>(path: string, body?: unknown): Promise<T> {
-  const res = await fetch(path, {
-    method: body !== undefined ? 'POST' : 'GET',
-    headers: { 'Content-Type': 'application/json' },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+async function apiRequest<T>(path: string, body?: unknown, timeoutMs = 10000): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(path, {
+      method: body !== undefined ? 'POST' : 'GET',
+      headers: { 'Content-Type': 'application/json' },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: controller.signal,
+    });
 
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || `Request failed (${res.status})`);
+    }
+    return data as T;
+  } finally {
+    clearTimeout(timer);
   }
-  return data as T;
+}
+
+async function withFallback<T>(remote: () => Promise<T>, local: () => T): Promise<T> {
+  try {
+    return await remote();
+  } catch {
+    return local();
+  }
 }
 
 export const aiApi = {
   uploadFile: (dataUrl: string, fileName: string) =>
-    apiRequest<{ fileUrl: string; fileName: string }>('/api/upload', { dataUrl, fileName }),
+    withFallback(
+      () => apiRequest<{ fileUrl: string; fileName: string }>('/api/upload', { dataUrl, fileName }),
+      () => ({ fileUrl: dataUrl, fileName })
+    ),
 
   suggestMarkets: (startup: StartupProfile) =>
-    apiRequest<{ suggestions: MarketSuggestion[] }>('/api/ai/suggest-markets', { startup }),
+    withFallback(
+      () => apiRequest<{ suggestions: MarketSuggestion[] }>('/api/ai/suggest-markets', { startup }),
+      () => ({ suggestions: buildLocalMarketSuggestions(startup) })
+    ),
 
   generateMarketSnapshot: (startup: StartupProfile, marketId: string) =>
-    apiRequest<{ snapshot: MarketSnapshot }>('/api/ai/market-snapshot', { startup, marketId }),
+    withFallback(
+      () =>
+        apiRequest<{ snapshot: MarketSnapshot }>('/api/ai/market-snapshot', {
+          startup,
+          marketId,
+        }),
+      () => ({ snapshot: buildLocalMarketSnapshot(startup, marketId) })
+    ),
 
   generateBusinessAnalysis: (
     startup: StartupProfile,
     marketId: string,
     snapshot?: MarketSnapshot
   ) =>
-    apiRequest<{ analysis: BusinessAnalysis }>('/api/ai/business-analysis', {
-      startup,
-      marketId,
-      snapshot,
-    }),
+    withFallback(
+      () =>
+        apiRequest<{ analysis: BusinessAnalysis }>('/api/ai/business-analysis', {
+          startup,
+          marketId,
+          snapshot,
+        }),
+      () => ({ analysis: buildLocalBusinessAnalysis(startup, marketId, snapshot) })
+    ),
 
   generatePlan: (startup: StartupProfile, marketId: string, durationDays: number) =>
-    apiRequest<{ plan: ExecutionPlan }>('/api/ai/generate-plan', {
-      startup,
-      marketId,
-      durationDays,
-    }),
+    withFallback(
+      async () => {
+        const res = await apiRequest<{ plan: ExecutionPlan }>('/api/ai/generate-plan', {
+          startup,
+          marketId,
+          durationDays,
+        });
+        if (!res.plan || !Array.isArray(res.plan.tasks) || res.plan.tasks.length === 0) {
+          throw new Error('Empty plan returned');
+        }
+        return res;
+      },
+      () => ({ plan: buildLocalExecutionPlan(startup, marketId, durationDays) })
+    ),
 
   adaptPlan: (startup: StartupProfile, completedTask: PlanTask, evidence: TaskEvidence) =>
-    apiRequest<{
-      adaptation: {
-        explanation: string;
-        changesSummary: string[];
-        updatedTasks: Array<Partial<PlanTask> & { id: string }>;
-      };
-    }>('/api/ai/adapt-plan', { startup, completedTask, evidence }),
+    withFallback(
+      () =>
+        apiRequest<{
+          adaptation: {
+            explanation: string;
+            changesSummary: string[];
+            updatedTasks: Array<Partial<PlanTask> & { id: string }>;
+          };
+        }>('/api/ai/adapt-plan', { startup, completedTask, evidence }),
+      () => ({ adaptation: buildLocalPlanAdaptation(startup, completedTask, evidence) })
+    ),
 
   askTaskAssistant: (
     startup: StartupProfile,
@@ -71,24 +127,42 @@ export const aiApi = {
     question: string,
     history: TaskAssistantMessage[]
   ) =>
-    apiRequest<{ reply: string }>('/api/ai/task-chat', {
-      startup,
-      task,
-      question,
-      history,
-    }),
+    withFallback(
+      () =>
+        apiRequest<{ reply: string }>('/api/ai/task-chat', {
+          startup,
+          task,
+          question,
+          history,
+        }),
+      () => ({ reply: buildLocalTaskMentorReply(startup, task, question, history) })
+    ),
 
   matchFunders: (startup: StartupProfile, funders: FunderListing[]) =>
-    apiRequest<{ matches: FunderMatch[] }>('/api/ai/match-funders', { startup, funders }),
+    withFallback(
+      () => apiRequest<{ matches: FunderMatch[] }>('/api/ai/match-funders', { startup, funders }),
+      () => ({ matches: buildLocalFunderMatches(startup, funders) })
+    ),
 
   matchPartners: (startup: StartupProfile, candidates: StartupProfile[]) =>
-    apiRequest<{ matches: PartnerMatch[] }>('/api/ai/match-partners', { startup, candidates }),
+    withFallback(
+      () =>
+        apiRequest<{ matches: PartnerMatch[] }>('/api/ai/match-partners', {
+          startup,
+          candidates,
+        }),
+      () => ({ matches: buildLocalPartnerMatches(startup, candidates) })
+    ),
 
   matchStartupsForInvestor: (investorProfile: InvestorProfile, startups: StartupProfile[]) =>
-    apiRequest<{ matches: InvestorStartupMatch[] }>('/api/ai/investor-matches', {
-      investorProfile,
-      startups,
-    }),
+    withFallback(
+      () =>
+        apiRequest<{ matches: InvestorStartupMatch[] }>('/api/ai/investor-matches', {
+          investorProfile,
+          startups,
+        }),
+      () => ({ matches: buildLocalInvestorStartupMatches(investorProfile, startups) })
+    ),
 };
 
 export function fileToDataUrl(file: File): Promise<string> {

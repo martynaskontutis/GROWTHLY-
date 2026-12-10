@@ -276,6 +276,11 @@ async function startServer() {
       appType: 'spa',
     });
 
+    app.use((_req, res, next) => {
+      res.setHeader('Cache-Control', 'no-store');
+      next();
+    });
+
     // HMR is intentionally disabled in this environment; serve a zero-WebSocket
     // /@vite/client module that preserves Vite CSS injection without opening a WebSocket.
     app.get('/@vite/client', (_req, res) => {

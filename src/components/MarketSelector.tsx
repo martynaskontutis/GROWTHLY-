@@ -14,13 +14,14 @@ import { TARGET_MARKETS, getMarketById } from '../data/markets.ts';
 import { aiApi } from '../lib/api.ts';
 import { updateStartupMarketAndAi } from '../lib/firestoreService.ts';
 import type { MarketSuggestion, StartupProfile } from '../types.ts';
-import { RealMarketMap } from './RealMarketMap.tsx';
+import { StaticMarketMap } from './StaticMarketMap.tsx';
 
 interface Props {
   startup: StartupProfile;
   onStartupUpdated: (startup: StartupProfile) => void;
   onGoToToday: () => void;
   onGoToAnalysis: () => void;
+  onGoToPlan?: () => void;
 }
 
 const FEATURED_MARKET_IDS = ['lithuania', 'baltics', 'scandinavia', 'dach', 'uk', 'usa'];
@@ -99,6 +100,7 @@ export function MarketSelector({
   onStartupUpdated,
   onGoToToday,
   onGoToAnalysis,
+  onGoToPlan,
 }: Props) {
   const [selectedId, setSelectedId] = useState(startup.targetMarketId || 'lithuania');
   const [searchQuery, setSearchQuery] = useState('');
@@ -242,7 +244,7 @@ export function MarketSelector({
     let current = startup;
 
     try {
-      setBuildingStep(`Researching ${market.name} with live web sources...`);
+      setBuildingStep(`Researching ${market.name} market profile...`);
       const { snapshot } = await aiApi.generateMarketSnapshot(current, market.id);
       current = await updateStartupMarketAndAi(current, {
         targetMarketId: market.id,
@@ -251,14 +253,14 @@ export function MarketSelector({
       });
       onStartupUpdated(current);
 
-      setBuildingStep(`Writing SWOT & PESTEL for ${market.name}...`);
+      setBuildingStep(`Evaluating ${startup.name} with SWOT & PESTEL for ${market.name}...`);
       const { analysis } = await aiApi.generateBusinessAnalysis(current, market.id, snapshot);
       current = await updateStartupMarketAndAi(current, {
         businessAnalysis: analysis,
       });
       onStartupUpdated(current);
 
-      setBuildingStep(`Building your ${durationDays}-day €0 plan...`);
+      setBuildingStep(`Building your ${durationDays}-day €0 execution plan...`);
       const { plan } = await aiApi.generatePlan(current, market.id, durationDays);
       current = await updateStartupMarketAndAi(current, {
         plan,
@@ -438,14 +440,19 @@ export function MarketSelector({
         </div>
       )}
 
-      {/* 6-Card Market Snapshot Grid (2x3 mobile, 3x2 desktop — Matching Reference) */}
+      {/* 6-Card Market Snapshot Grid (2x3 mobile, 3x2 desktop) */}
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-        {snapshotCards.map((card) => (
+        {snapshotCards.map((card, idx) => (
           <div
             key={card.label}
-            className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-2 min-h-[116px]"
+            className="surface-panel rounded-[22px] p-4 sm:p-5 flex flex-col justify-between gap-2 min-h-[120px] transition hover:border-[var(--border-strong)]"
           >
-            <p className="text-xs text-[var(--fg-muted)]">{card.label}</p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs text-[var(--fg-muted)]">{card.label}</p>
+              <span className="font-mono text-[10px] text-[var(--fg-subtle)] tabular-nums">
+                0{idx + 1}
+              </span>
+            </div>
             <p className="text-sm sm:text-base font-bold leading-snug">{card.value}</p>
             {card.detail && (
               <p className="text-[11px] text-[var(--fg-subtle)] line-clamp-2">{card.detail}</p>
@@ -472,14 +479,23 @@ export function MarketSelector({
               {startup.plan?.durationDays}-day plan ready.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={onGoToAnalysis}
-              className="min-h-[38px] px-4 py-1.5 rounded-full border border-[var(--border)] text-xs font-semibold cursor-pointer"
+              className="min-h-[38px] px-4 py-1.5 rounded-full border border-[var(--border)] hover:border-[var(--border-strong)] text-xs font-semibold cursor-pointer"
             >
               View SWOT & PESTEL
             </button>
+            {onGoToPlan && (
+              <button
+                type="button"
+                onClick={onGoToPlan}
+                className="min-h-[38px] px-4 py-1.5 rounded-full border border-[var(--border)] hover:border-[var(--border-strong)] text-xs font-semibold cursor-pointer"
+              >
+                Full plan ({startup.plan?.tasks.length})
+              </button>
+            )}
             <button
               type="button"
               onClick={onGoToToday}
@@ -497,8 +513,8 @@ export function MarketSelector({
         <div className="space-y-2">
           <p className="text-xs text-[var(--fg-subtle)]">
             {snap
-              ? `Live AI market snapshot for ${snap.marketName} (${snap.sources.length} cited web sources).`
-              : `Baseline preview for ${selectedMarket.name}. Build your plan to fetch live cited web figures.`}
+              ? `Strategic market profile ready for ${snap.marketName} (${snap.sources.length} reference sources).`
+              : `Baseline preview for ${selectedMarket.name}. Build your plan to generate SWOT, PESTEL & €0 tasks.`}
           </p>
           <div className="flex items-center gap-1.5 flex-wrap">
             <span className="text-xs text-[var(--fg-muted)] mr-1">Length:</span>
@@ -538,8 +554,8 @@ export function MarketSelector({
         </button>
       </div>
 
-      {/* Real Google Map Section (Collapsible, Clean) */}
-      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl overflow-hidden">
+      {/* Country & Region Visual Map Section (No external API required) */}
+      <div className="surface-panel rounded-[22px] overflow-hidden">
         <button
           type="button"
           onClick={() => setShowMap((s) => !s)}
@@ -547,7 +563,7 @@ export function MarketSelector({
         >
           <span className="text-sm font-bold inline-flex items-center gap-2">
             <MapPin className="w-4 h-4 text-[var(--lime-text)]" />
-            {selectedMarket.flag} {selectedMarket.name} on Google Maps
+            {selectedMarket.flag} {selectedMarket.name} market map
           </span>
           <span className="text-xs text-[var(--fg-muted)] inline-flex items-center gap-1">
             {showMap ? 'Hide map' : 'Show map'}
@@ -556,7 +572,7 @@ export function MarketSelector({
         </button>
         {showMap && (
           <div className="px-4 pb-4">
-            <RealMarketMap
+            <StaticMarketMap
               selectedMarketId={selectedId}
               onSelectMarket={handleSelectMarket}
             />

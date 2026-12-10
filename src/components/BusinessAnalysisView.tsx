@@ -31,7 +31,7 @@ export function BusinessAnalysisView({
 }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [open, setOpen] = useState<Record<string, boolean>>({ swot: true, pestel: true });
 
   const toggle = (key: string) => setOpen((prev) => ({ ...prev, [key]: !prev[key] }));
   const market = getMarketById(startup.targetMarketId);
@@ -59,10 +59,10 @@ export function BusinessAnalysisView({
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold text-[var(--fg-muted)]">
-            {market.flag} {market.name} · {startup.industry}
+          <p className="font-mono text-xs text-[var(--fg-muted)] tracking-tight uppercase">
+            + {market.name} · {startup.industry}
           </p>
-          <h1 className="text-2xl font-bold mt-0.5">Business analysis</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight mt-1">Business analysis</h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -109,8 +109,11 @@ export function BusinessAnalysisView({
       )}
 
       {!analysis ? (
-        <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-8 text-center space-y-4">
+        <div className="surface-panel rounded-[22px] p-8 text-center space-y-4">
           <h2 className="text-lg font-bold">No analysis for {market.name} yet</h2>
+          <p className="text-sm text-[var(--fg-muted)] max-w-md mx-auto">
+            Evaluate {startup.name} with SWOT and PESTEL strategic frameworks for {market.name}.
+          </p>
           <button
             type="button"
             disabled={loading}
@@ -118,12 +121,12 @@ export function BusinessAnalysisView({
             className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[var(--lime)] hover:bg-[var(--lime-hover)] text-[#0A0A0A] text-sm font-bold inline-flex items-center gap-2 cursor-pointer"
           >
             {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-            Generate Analysis
+            Generate SWOT & PESTEL
           </button>
         </div>
       ) : (
         <>
-          <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 sm:p-6 space-y-4">
+          <div className="surface-panel rounded-[22px] p-5 sm:p-6 space-y-4">
             <p className="text-base font-medium leading-relaxed">{analysis.executiveSummary}</p>
 
             <div className="pt-4 border-t border-[var(--border)] space-y-3">
@@ -167,7 +170,7 @@ export function BusinessAnalysisView({
             </div>
           </div>
 
-          <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl divide-y divide-[var(--border)] px-5 sm:px-6">
+          <div className="surface-panel rounded-[22px] divide-y divide-[var(--border)] px-5 sm:px-6">
             <CollapsibleBlock
               title="SWOT"
               hint="Strengths, weaknesses, opportunities, threats"

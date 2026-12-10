@@ -34,7 +34,18 @@ import type {
   UserAccount,
   UserRole,
 } from '../types.ts';
-import { db, handleFirestoreError, OperationType } from './firebase.ts';
+import { auth, db, handleFirestoreError, OperationType } from './firebase.ts';
+import {
+  appendLocalMessage,
+  getLocalStartup,
+  isLocalId,
+  listLocalConnections,
+  listLocalPublicStartups,
+  saveLocalConnections,
+  saveLocalStartup,
+  saveLocalUser,
+  subscribeLocalMessages,
+} from './localStore.ts';
 
 function toIsoString(val: unknown): string {
   if (val instanceof Timestamp) {
@@ -262,6 +273,14 @@ export async function switchUserAccountType(
       ? currentUser.investorProfile || defaultInvestorProfile(currentUser.name)
       : currentUser.investorProfile;
 
+  if (isLocalId(uid) || !auth.currentUser) {
+    return saveLocalUser({
+      ...currentUser,
+      role: nextRole,
+      investorProfile: nextInvestorProfile,
+    });
+  }
+
   if (nextInvestorProfile) {
     updatePayload.investorProfile = stripUndefinedDeep(nextInvestorProfile);
   }
@@ -312,6 +331,13 @@ export async function updateUserPreferences(
     updatePayload.shortlistedFunderIds = clampStringArray(patch.shortlistedFunderIds, 50, 128);
   }
 
+  if (isLocalId(uid) || !auth.currentUser) {
+    return saveLocalUser({
+      ...currentUser,
+      ...patch,
+    });
+  }
+
   try {
     await updateDoc(ref, updatePayload);
   } catch (err) {
@@ -333,6 +359,13 @@ export async function updateInvestorThesis(
   const ref = doc(db, 'users', uid);
   const cleanProfile = stripUndefinedDeep(investorProfile);
 
+  if (isLocalId(uid) || !auth.currentUser) {
+    return saveLocalUser({
+      ...currentUser,
+      investorProfile: cleanProfile,
+    });
+  }
+
   try {
     await updateDoc(ref, {
       investorProfile: cleanProfile,
@@ -351,6 +384,9 @@ export async function updateInvestorThesis(
 // ==================== STARTUPS ====================
 
 export async function getMyStartup(uid: string): Promise<StartupProfile | null> {
+  if (isLocalId(uid) || !auth.currentUser) {
+    return getLocalStartup();
+  }
   const path = 'startups';
   try {
     const q = query(collection(db, 'startups'), where('ownerId', '==', uid), limit(5));
@@ -400,9 +436,67 @@ export async function saveStartupBrief(
   const optDeckUrl = optionalString(brief.pitchDeckUrl ?? existing?.pitchDeckUrl, 500);
   const optDeckName = optionalString(brief.pitchDeckName ?? existing?.pitchDeckName, 160);
 
+  if (isLocalId(uid) || !auth.currentUser) {
+    const nowIso = new Date().toISOString();
+    const localStartup: StartupProfile = {
+      id: existing?.id || `local-startup-${Date.now().toString(36)}`,
+      ownerId: uid,
+      ownerName: clampString(ownerName, 120) || 'Founder',
+      isDemo: false,
+      name: safeName,
+      ideaDescription: safeIdea,
+      offeringType: safeOffering,
+      targetAudience: safeAudience,
+      industry: safeIndustry,
+      founderCountry: safeCountry,
+      founderCity: safeCity,
+      stage: safeStage,
+      budgetAmount: safeBudgetAmount,
+      budgetLabel: safeBudgetLabel,
+      currentProgress: optProgress || '',
+      actionsTaken: optActions || '',
+      challenges: optChallenges || '',
+      goals: safeGoals.length > 0 ? safeGoals : ['First 100 customers'],
+      customerGoal: safeCustomerGoal,
+      teamSize: safeTeamSize,
+      teamSkills: optSkills || '',
+      hoursPerDay: safeHours,
+      websiteUrl: optWebsite,
+      pitchDeckUrl: optDeckUrl,
+      pitchDeckName: optDeckName,
+      targetMarketId: clampString(brief.targetMarketId || existing?.targetMarketId || 'lithuania', 64) || 'lithuania',
+      targetMarketName: clampString(brief.targetMarketName || existing?.targetMarketName || 'Lithuania', 100) || 'Lithuania',
+      marketSuggestions: existing?.marketSuggestions,
+      marketSnapshot: existing?.marketSnapshot,
+      businessAnalysis: existing?.businessAnalysis,
+      plan: existing?.plan,
+      customersWon: existing?.customersWon || 0,
+      leadsContacted: existing?.leadsContacted || 0,
+      repliesReceived: existing?.repliesReceived || 0,
+      signupsCount: existing?.signupsCount || 0,
+      streakDays: existing?.streakDays || 0,
+      channelsTested: existing?.channelsTested || [],
+      publicSettings: existing?.publicSettings || {
+        isPublic: true,
+        showAnalysis: true,
+        showEvidenceTimeline: true,
+        showMetrics: true,
+        showBudget: true,
+      },
+      createdAt: existing?.createdAt || nowIso,
+      updatedAt: nowIso,
+    };
+    return saveLocalStartup(localStartup);
+  }
+
   if (existing && !existing.isDemo) {
     const path = `startups/${existing.id}`;
     const ref = doc(db, 'startups', existing.id);
+    const nextMarketId =
+      clampString(brief.targetMarketId || existing.targetMarketId || 'lithuania', 64) || 'lithuania';
+    const nextMarketName =
+      clampString(brief.targetMarketName || existing.targetMarketName || 'Lithuania', 100) ||
+      'Lithuania';
     const updatePayload: Record<string, unknown> = {
       ownerName: clampString(ownerName, 120) || 'Founder',
       name: safeName,
@@ -412,6 +506,8 @@ export async function saveStartupBrief(
       industry: safeIndustry,
       founderCountry: safeCountry,
       founderCity: safeCity,
+      targetMarketId: nextMarketId,
+      targetMarketName: nextMarketName,
       stage: safeStage,
       budgetAmount: safeBudgetAmount,
       budgetLabel: safeBudgetLabel,
@@ -445,6 +541,8 @@ export async function saveStartupBrief(
       industry: safeIndustry,
       founderCountry: safeCountry,
       founderCity: safeCity,
+      targetMarketId: nextMarketId,
+      targetMarketName: nextMarketName,
       stage: safeStage,
       budgetAmount: safeBudgetAmount,
       budgetLabel: safeBudgetLabel,
@@ -600,13 +698,7 @@ export async function updateStartupMarketAndAi(
     updatePayload.plan = stripUndefinedDeep(patch.plan);
   }
 
-  try {
-    await updateDoc(ref, updatePayload);
-  } catch (err) {
-    handleFirestoreError(err, OperationType.UPDATE, path);
-  }
-
-  return {
+  const nextStartup: StartupProfile = {
     ...startup,
     targetMarketId: patch.targetMarketId ?? startup.targetMarketId,
     targetMarketName: patch.targetMarketName ?? startup.targetMarketName,
@@ -622,6 +714,18 @@ export async function updateStartupMarketAndAi(
     plan: patch.plan === null ? undefined : patch.plan ?? startup.plan,
     updatedAt: new Date().toISOString(),
   };
+
+  if (isLocalId(startup.id) || isLocalId(startup.ownerId) || !auth.currentUser) {
+    return saveLocalStartup(nextStartup);
+  }
+
+  try {
+    await updateDoc(ref, updatePayload);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, path);
+  }
+
+  return nextStartup;
 }
 
 export async function saveCompletedTaskAndAdaptation(
@@ -725,6 +829,23 @@ export async function saveCompletedTaskAndAdaptation(
   const path = `startups/${startup.id}`;
   const ref = doc(db, 'startups', startup.id);
 
+  const nextStartup: StartupProfile = {
+    ...startup,
+    plan: nextPlan,
+    customersWon,
+    leadsContacted,
+    repliesReceived,
+    signupsCount,
+    streakDays,
+    channelsTested,
+    updatedAt: nowIso,
+  };
+
+  if (isLocalId(startup.id) || isLocalId(startup.ownerId) || !auth.currentUser) {
+    saveLocalStartup(nextStartup);
+    return { startup: nextStartup, adaptation: adaptationEntry };
+  }
+
   try {
     await updateDoc(ref, {
       plan: stripUndefinedDeep(nextPlan),
@@ -741,17 +862,7 @@ export async function saveCompletedTaskAndAdaptation(
   }
 
   return {
-    startup: {
-      ...startup,
-      plan: nextPlan,
-      customersWon,
-      leadsContacted,
-      repliesReceived,
-      signupsCount,
-      streakDays,
-      channelsTested,
-      updatedAt: nowIso,
-    },
+    startup: nextStartup,
     adaptation: adaptationEntry,
   };
 }
@@ -764,6 +875,16 @@ export async function updateStartupVisibility(
   const ref = doc(db, 'startups', startup.id);
   const cleanSettings = stripUndefinedDeep(publicSettings);
 
+  const nextStartup: StartupProfile = {
+    ...startup,
+    publicSettings: cleanSettings,
+    updatedAt: new Date().toISOString(),
+  };
+
+  if (isLocalId(startup.id) || isLocalId(startup.ownerId) || !auth.currentUser) {
+    return saveLocalStartup(nextStartup);
+  }
+
   try {
     await updateDoc(ref, {
       publicSettings: cleanSettings,
@@ -774,14 +895,13 @@ export async function updateStartupVisibility(
     handleFirestoreError(err, OperationType.UPDATE, path);
   }
 
-  return {
-    ...startup,
-    publicSettings: cleanSettings,
-    updatedAt: new Date().toISOString(),
-  };
+  return nextStartup;
 }
 
 export async function listPublicStartups(): Promise<StartupProfile[]> {
+  if (!auth.currentUser) {
+    return listLocalPublicStartups();
+  }
   const path = 'startups';
   try {
     const q = query(collection(db, 'startups'), where('isPublic', '==', true), limit(50));
@@ -796,6 +916,9 @@ export async function listPublicStartups(): Promise<StartupProfile[]> {
 // ==================== CONNECTIONS & MESSAGING ====================
 
 export async function listMyConnections(uid: string): Promise<ConnectionRequest[]> {
+  if (isLocalId(uid) || !auth.currentUser) {
+    return listLocalConnections();
+  }
   const path = 'connections';
   try {
     const q = query(
@@ -844,6 +967,38 @@ export async function createConnectionRequest(params: {
 }): Promise<ConnectionRequest> {
   const status: 'pending' | 'accepted' = params.isDemoTarget ? 'accepted' : 'pending';
   const cleanMsg = clampString(params.message, 1000) || 'Hi! Would love to connect.';
+
+  if (isLocalId(params.fromUser.id) || !auth.currentUser) {
+    const nowIso = new Date().toISOString();
+    const localConn: ConnectionRequest = {
+      id: `local-conn-${Date.now().toString(36)}`,
+      fromUserId: params.fromUser.id,
+      fromName: params.fromUser.name,
+      fromRole: params.fromUser.role,
+      fromStartupId: params.fromStartup?.id,
+      fromStartupName: params.fromStartup?.name,
+      toUserId: params.toUserId,
+      toName: params.toName,
+      toStartupId: params.toStartupId,
+      toStartupName: params.toStartupName,
+      type: params.type,
+      status: 'accepted',
+      message: cleanMsg,
+      createdAt: nowIso,
+    };
+    const existing = listLocalConnections();
+    saveLocalConnections([localConn, ...existing]);
+    appendLocalMessage(localConn.id, {
+      id: `local-msg-${Date.now().toString(36)}`,
+      connectionId: localConn.id,
+      senderId: params.fromUser.id,
+      senderName: params.fromUser.name,
+      senderRole: params.fromUser.role,
+      text: cleanMsg,
+      createdAt: nowIso,
+    });
+    return localConn;
+  }
 
   const payload: Record<string, unknown> = stripUndefinedDeep({
     fromUserId: params.fromUser.id,
@@ -909,6 +1064,11 @@ export async function respondToConnectionRequest(
   connectionId: string,
   status: 'accepted' | 'declined'
 ): Promise<void> {
+  if (isLocalId(connectionId) || !auth.currentUser) {
+    const next = listLocalConnections().map((c) => (c.id === connectionId ? { ...c, status } : c));
+    saveLocalConnections(next);
+    return;
+  }
   const path = `connections/${connectionId}`;
   try {
     await updateDoc(doc(db, 'connections', connectionId), {
@@ -925,6 +1085,9 @@ export function subscribeToConnectionMessages(
   onMessages: (messages: ChatMessage[]) => void,
   onError?: (err: Error) => void
 ): Unsubscribe {
+  if (isLocalId(connectionId) || !auth.currentUser) {
+    return subscribeLocalMessages(connectionId, onMessages);
+  }
   const path = `connections/${connectionId}/messages`;
   const q = query(
     collection(db, 'connections', connectionId, 'messages'),
@@ -960,10 +1123,23 @@ export async function sendConnectionMessage(
   sender: UserAccount,
   text: string
 ): Promise<void> {
-  const path = `connections/${connectionId}/messages`;
   const cleanText = clampString(text, 2000);
   if (!cleanText) return;
 
+  if (isLocalId(connectionId) || isLocalId(sender.id) || !auth.currentUser) {
+    appendLocalMessage(connectionId, {
+      id: `local-msg-${Date.now().toString(36)}`,
+      connectionId,
+      senderId: sender.id,
+      senderName: sender.name,
+      senderRole: sender.role,
+      text: cleanText,
+      createdAt: new Date().toISOString(),
+    });
+    return;
+  }
+
+  const path = `connections/${connectionId}/messages`;
   try {
     await addDoc(collection(db, 'connections', connectionId, 'messages'), {
       connectionId,

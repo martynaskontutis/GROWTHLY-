@@ -36,8 +36,8 @@ const fieldCls =
 export function TaskDrawer({ startup, task, onClose, onStartupUpdated }: Props) {
   const [tab, setTab] = useState<'do' | 'log' | 'chat'>('do');
 
-  // Long instructions hidden until pressed
-  const [showSteps, setShowSteps] = useState(false);
+  // Step-by-step instructions open by default so founders can act immediately
+  const [showSteps, setShowSteps] = useState(true);
   const [showWhere, setShowWhere] = useState(false);
   const [showScript, setShowScript] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -166,8 +166,10 @@ export function TaskDrawer({ startup, task, onClose, onStartupUpdated }: Props) 
         <div className="px-5 py-4 border-b border-[var(--border)] flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-semibold text-[var(--lime-text)]">
-              Day {task.dayNumber} · {task.channel} · <Clock className="w-3 h-3 inline" />{' '}
-              {task.estimatedMinutes}m · {task.estimatedCost}
+              Day {task.dayNumber}
+              {task.deadlineDate ? ` · Due ${task.deadlineDate}` : ''} · {task.channel} ·{' '}
+              <Clock className="w-3 h-3 inline" /> {task.estimatedMinutes}m ·{' '}
+              {task.estimatedCost || '€0'}
             </p>
             <h2 className="text-lg font-bold mt-0.5">{task.title}</h2>
           </div>
@@ -211,13 +213,29 @@ export function TaskDrawer({ startup, task, onClose, onStartupUpdated }: Props) 
 
           {tab === 'do' && (
             <>
-              <div className="p-4 rounded-2xl bg-[var(--surface)] border border-[var(--border)] space-y-2">
+              <div className="p-4 rounded-2xl bg-[var(--surface)] border border-[var(--border)] space-y-2.5">
                 <p className="text-sm leading-relaxed">{task.whyItMatters}</p>
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <div className="p-2.5 rounded-xl bg-[var(--bg)] border border-[var(--border)]">
+                    <p className="text-[11px] text-[var(--fg-subtle)]">Deadline</p>
+                    <p className="text-xs font-bold mt-0.5">
+                      {task.deadlineDate ? `Due ${task.deadlineDate}` : `Day ${task.dayNumber}`}
+                    </p>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-[var(--lime-tint)] border border-[var(--lime-border)]">
+                    <p className="text-[11px] text-[var(--fg-muted)]">Strategy cost</p>
+                    <p className="text-xs font-bold text-[var(--lime-text)] mt-0.5">
+                      {task.estimatedCost || '€0 (Free strategy)'}
+                    </p>
+                  </div>
+                </div>
                 <p className="text-xs text-[var(--fg-muted)]">
-                  <strong className="text-[var(--fg)]">Goal:</strong> {task.successMetric}
+                  <strong className="text-[var(--fg)]">Measurable success indicator:</strong>{' '}
+                  {task.successMetric}
                 </p>
                 <p className="text-xs text-[var(--fg-muted)]">
-                  <strong className="text-[var(--fg)]">Proof:</strong> {task.evidenceRequired}
+                  <strong className="text-[var(--fg)]">Required proof:</strong>{' '}
+                  {task.evidenceRequired}
                 </p>
               </div>
 

@@ -1,21 +1,24 @@
 import { useEffect, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowLeftRight,
-  ArrowUpRight,
   BarChart3,
   CalendarDays,
   FileSearch,
   Landmark,
   Loader2,
-  LogOut,
+  Mail,
   MapPin,
   Sun,
   Users,
 } from 'lucide-react';
 import { getMarketById } from '../data/markets.ts';
 import { getMyStartup } from '../lib/firestoreService.ts';
+import { isGuestEmail } from '../lib/localStore.ts';
 import { ThemeToggle } from '../lib/theme.tsx';
 import type { PlanTask, StartupProfile, UserAccount } from '../types.ts';
+import { AttachEmailModal } from './AttachEmailModal.tsx';
+import { BrandMark } from './BrandMark.tsx';
 import { BuilderOnboarding } from './BuilderOnboarding.tsx';
 import { BusinessAnalysisView } from './BusinessAnalysisView.tsx';
 import { FundingFinderView } from './FundingFinderView.tsx';
@@ -31,27 +34,47 @@ type BuilderTab = 'today' | 'plan' | 'market' | 'analysis' | 'funding' | 'networ
 interface Props {
   user: UserAccount;
   onUserUpdated: (user: UserAccount) => void;
+  onWorkspaceRestored: (user: UserAccount) => void;
   onSwitchRole: () => void;
-  onSignOut: () => void;
+  onReturnHome: () => void;
 }
 
-export function BuilderWorkspace({ user, onUserUpdated, onSwitchRole, onSignOut }: Props) {
+export function BuilderWorkspace({
+  user,
+  onUserUpdated,
+  onWorkspaceRestored,
+  onSwitchRole,
+  onReturnHome,
+}: Props) {
   const [startup, setStartup] = useState<StartupProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [editingBrief, setEditingBrief] = useState(false);
   const [tab, setTab] = useState<BuilderTab>('today');
   const [selectedTask, setSelectedTask] = useState<PlanTask | null>(null);
+  const [showEmailModal, setShowEmailModal] = useState(false);
+
+  const hasSavedEmail = !isGuestEmail(user.email);
 
   useEffect(() => {
     let mounted = true;
     async function load() {
       setLoading(true);
+      setLoadError('');
       try {
         const mine = await getMyStartup(user.id);
         if (!mounted) return;
         setStartup(mine);
         if (mine && !mine.plan) {
           setTab('market');
+        }
+      } catch (err) {
+        if (mounted) {
+          setLoadError(
+            err instanceof Error
+              ? 'Could not load your workspace. Please try again.'
+              : 'Could not load workspace.'
+          );
         }
       } finally {
         if (mounted) setLoading(false);
@@ -72,31 +95,59 @@ export function BuilderWorkspace({ user, onUserUpdated, onSwitchRole, onSignOut 
     );
   }
 
+  if (loadError) {
+    return (
+      <div className="min-h-screen bg-[var(--bg)] text-[var(--fg)] flex items-center justify-center p-6">
+        <div className="surface-panel max-w-sm w-full rounded-2xl p-6 text-center space-y-4">
+          <p className="text-sm text-[var(--red-text)]">{loadError}</p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="min-h-[42px] px-5 py-2 rounded-full bg-[var(--inv-bg)] text-[var(--inv-fg)] text-sm font-bold cursor-pointer"
+          >
+            Reload
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (!startup || editingBrief) {
     return (
-      <div className="min-h-screen bg-[var(--bg)] text-[var(--fg)] px-4 py-5">
-        <div className="max-w-2xl mx-auto flex items-center justify-between pb-3">
-          <div className="flex items-center gap-2">
-            <span className="w-7 h-7 rounded-lg bg-[var(--lime)] text-[#0A0A0A] flex items-center justify-center">
-              <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
+      <div className="min-h-screen bg-[var(--bg)] text-[var(--fg)] px-4 sm:px-8 py-5">
+        <div className="max-w-2xl mx-auto flex items-center justify-between gap-3 pb-4">
+          <button
+            type="button"
+            onClick={onReturnHome}
+            className="flex items-center gap-2.5 cursor-pointer group"
+          >
+            <BrandMark tone="lime" />
+            <span className="text-lg font-extrabold tracking-tight group-hover:text-[var(--lime-text)] transition">
+              Growthly
             </span>
-            <span className="text-lg font-extrabold tracking-tight">Growthly</span>
-          </div>
+          </button>
           <div className="flex items-center gap-2">
             <ThemeToggle compact />
+            <button
+              type="button"
+              onClick={() => setShowEmailModal(true)}
+              className={`min-h-[38px] px-3.5 py-1.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition ${
+                hasSavedEmail
+                  ? 'border-[var(--lime-border)] bg-[var(--lime-tint)] text-[var(--fg)]'
+                  : 'border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--fg-muted)] hover:text-[var(--fg)]'
+              }`}
+            >
+              <Mail className="w-3.5 h-3.5 text-[var(--lime-text)]" />
+              <span className="hidden sm:inline">
+                {hasSavedEmail ? user.email : 'Attach email'}
+              </span>
+            </button>
             <button
               type="button"
               onClick={onSwitchRole}
               className="min-h-[38px] px-3.5 py-1.5 rounded-full border border-[var(--border)] hover:border-[var(--border-strong)] text-xs font-semibold cursor-pointer"
             >
               Investor
-            </button>
-            <button
-              type="button"
-              onClick={onSignOut}
-              className="min-h-[38px] px-3 py-1.5 text-xs font-semibold text-[var(--fg-muted)] hover:text-[var(--fg)] cursor-pointer"
-            >
-              Log out
             </button>
           </div>
         </div>
@@ -106,10 +157,19 @@ export function BuilderWorkspace({ user, onUserUpdated, onSwitchRole, onSignOut 
           onSaved={(saved) => {
             setStartup(saved);
             setEditingBrief(false);
-            if (!saved.plan) setTab('market');
+            setTab(saved.plan ? 'today' : 'market');
           }}
           onCancel={startup ? () => setEditingBrief(false) : undefined}
         />
+
+        {showEmailModal && (
+          <AttachEmailModal
+            user={user}
+            onClose={() => setShowEmailModal(false)}
+            onUserUpdated={onUserUpdated}
+            onWorkspaceRestored={onWorkspaceRestored}
+          />
+        )}
       </div>
     );
   }
@@ -136,21 +196,25 @@ export function BuilderWorkspace({ user, onUserUpdated, onSwitchRole, onSignOut 
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--fg)] flex flex-col lg:flex-row">
-      {/* Desktop Sidebar — Clean Reference Style */}
+      {/* Desktop Sidebar — Clean Minimalistic Architectural Framing */}
       <aside className="hidden lg:flex lg:w-60 lg:flex-col lg:fixed lg:inset-y-0 bg-[var(--bg)] border-r border-[var(--border)] px-4 py-6 justify-between">
         <div className="space-y-7">
           <div className="px-2 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <span className="w-7 h-7 rounded-lg bg-[var(--lime)] text-[#0A0A0A] flex items-center justify-center shrink-0">
-                <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
-              </span>
+            <button
+              type="button"
+              onClick={onReturnHome}
+              className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer group"
+            >
+              <BrandMark tone="lime" />
               <div className="min-w-0">
-                <p className="text-base font-extrabold tracking-tight leading-none">Growthly</p>
+                <p className="text-base font-extrabold tracking-tight leading-none group-hover:text-[var(--lime-text)] transition">
+                  Growthly
+                </p>
                 <p className="text-[11px] text-[var(--fg-muted)] truncate mt-1">
                   {startup.name}
                 </p>
               </div>
-            </div>
+            </button>
             <ThemeToggle compact />
           </div>
 
@@ -177,41 +241,70 @@ export function BuilderWorkspace({ user, onUserUpdated, onSwitchRole, onSignOut 
           </nav>
         </div>
 
-        <div className="space-y-1 pt-4 border-t border-[var(--border)]">
+        <div className="space-y-1.5 pt-4 border-t border-[var(--border)]">
+          <button
+            type="button"
+            onClick={() => setShowEmailModal(true)}
+            className={`w-full min-h-[40px] px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2.5 transition cursor-pointer ${
+              hasSavedEmail
+                ? 'bg-[var(--lime-tint)] border border-[var(--lime-border)] text-[var(--fg)]'
+                : 'border border-[var(--border)] hover:border-[var(--lime)] text-[var(--fg)] hover:bg-[var(--surface)]'
+            }`}
+          >
+            <Mail className="w-4 h-4 shrink-0 text-[var(--lime-text)]" />
+            <span className="truncate">{hasSavedEmail ? user.email : 'Attach email'}</span>
+          </button>
+
           <button
             type="button"
             onClick={onSwitchRole}
-            className="w-full min-h-[40px] px-3 py-2 rounded-xl text-xs font-semibold text-[var(--fg-muted)] hover:text-[var(--fg)] hover:bg-[var(--surface)] flex items-center gap-2.5 cursor-pointer"
+            className="w-full min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold text-[var(--fg-muted)] hover:text-[var(--fg)] hover:bg-[var(--surface)] flex items-center gap-2.5 cursor-pointer"
           >
             <ArrowLeftRight className="w-4 h-4" />
             Switch to Investor
           </button>
+
           <button
             type="button"
-            onClick={onSignOut}
-            className="w-full min-h-[40px] px-3 py-2 rounded-xl text-xs font-semibold text-[var(--fg-muted)] hover:text-[var(--fg)] hover:bg-[var(--surface)] flex items-center gap-2.5 cursor-pointer"
+            onClick={onReturnHome}
+            className="w-full min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold text-[var(--fg-muted)] hover:text-[var(--fg)] hover:bg-[var(--surface)] flex items-center gap-2.5 cursor-pointer"
           >
-            <LogOut className="w-4 h-4" />
-            Log out
+            <ArrowLeft className="w-4 h-4" />
+            Start screen
           </button>
         </div>
       </aside>
 
       {/* Mobile Header */}
       <header className="lg:hidden sticky top-0 z-30 bg-[var(--bg)]/95 backdrop-blur border-b border-[var(--border)] px-4 py-3 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="w-7 h-7 rounded-lg bg-[var(--lime)] text-[#0A0A0A] flex items-center justify-center shrink-0">
-            <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
-          </span>
+        <button
+          type="button"
+          onClick={onReturnHome}
+          className="flex items-center gap-2 min-w-0 text-left cursor-pointer"
+        >
+          <BrandMark tone="lime" size="sm" />
           <div className="min-w-0">
             <p className="text-sm font-extrabold tracking-tight leading-none">Growthly</p>
             <p className="text-[11px] text-[var(--fg-muted)] truncate mt-0.5">
               {startup.name} · {market.name}
             </p>
           </div>
-        </div>
+        </button>
         <div className="flex items-center gap-1.5">
           <ThemeToggle compact />
+          <button
+            type="button"
+            onClick={() => setShowEmailModal(true)}
+            aria-label={hasSavedEmail ? 'Saved email' : 'Attach email'}
+            className={`min-h-[36px] px-2.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
+              hasSavedEmail
+                ? 'border-[var(--lime-border)] bg-[var(--lime-tint)] text-[var(--fg)]'
+                : 'border-[var(--border)] text-[var(--fg-muted)]'
+            }`}
+          >
+            <Mail className="w-3.5 h-3.5 text-[var(--lime-text)]" />
+            <span className="hidden sm:inline">{hasSavedEmail ? 'Saved' : 'Save'}</span>
+          </button>
           <button
             type="button"
             onClick={() => setTab(tab === 'progress' ? 'analysis' : 'progress')}
@@ -229,8 +322,20 @@ export function BuilderWorkspace({ user, onUserUpdated, onSwitchRole, onSignOut 
         </div>
       </header>
 
-      <main className="flex-1 lg:pl-60 pb-24 lg:pb-12">
-        <div className="max-w-5xl mx-auto px-4 sm:px-8 py-6 sm:py-8">
+      <main className="relative flex-1 lg:pl-60 pb-24 lg:pb-12 overflow-x-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed top-0 right-0 left-0 lg:left-60 h-64 overflow-hidden"
+        >
+          <div
+            className="mx-auto -mt-36 w-[85%] max-w-3xl h-56 rounded-full blur-[90px]"
+            style={{
+              background: 'radial-gradient(ellipse at center, var(--lime) 0%, transparent 72%)',
+              opacity: 0.14,
+            }}
+          />
+        </div>
+        <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-8 py-6 sm:py-8">
           {tab === 'today' && (
             <TodayView
               user={user}
@@ -239,6 +344,8 @@ export function BuilderWorkspace({ user, onUserUpdated, onSwitchRole, onSignOut 
               onOpenTask={setSelectedTask}
               onGoToMarket={() => setTab('market')}
               onGoToPlan={() => setTab('plan')}
+              onGoToAnalysis={() => setTab('analysis')}
+              onOpenAttachEmail={() => setShowEmailModal(true)}
             />
           )}
 
@@ -248,6 +355,7 @@ export function BuilderWorkspace({ user, onUserUpdated, onSwitchRole, onSignOut 
               onStartupUpdated={setStartup}
               onGoToToday={() => setTab('today')}
               onGoToAnalysis={() => setTab('analysis')}
+              onGoToPlan={() => setTab('plan')}
             />
           )}
 
@@ -272,9 +380,11 @@ export function BuilderWorkspace({ user, onUserUpdated, onSwitchRole, onSignOut 
 
           {tab === 'progress' && (
             <ProgressProfileView
+              user={user}
               startup={startup}
               onStartupUpdated={setStartup}
               onEditInputs={() => setEditingBrief(true)}
+              onOpenAttachEmail={() => setShowEmailModal(true)}
             />
           )}
 
@@ -317,6 +427,15 @@ export function BuilderWorkspace({ user, onUserUpdated, onSwitchRole, onSignOut 
           task={selectedTask}
           onClose={() => setSelectedTask(null)}
           onStartupUpdated={(updated) => setStartup(updated)}
+        />
+      )}
+
+      {showEmailModal && (
+        <AttachEmailModal
+          user={user}
+          onClose={() => setShowEmailModal(false)}
+          onUserUpdated={onUserUpdated}
+          onWorkspaceRestored={onWorkspaceRestored}
         />
       )}
     </div>

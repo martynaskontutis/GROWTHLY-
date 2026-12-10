@@ -8,9 +8,16 @@ import {
   Upload,
   FileText,
 } from 'lucide-react';
-import { BUDGET_OPTIONS, FOUNDER_GOALS, INDUSTRIES } from '../data/markets.ts';
+import builderHorizonImg from '../assets/images/builder_studio_horizon_1796896943349.jpg';
+import {
+  BUDGET_OPTIONS,
+  FOUNDER_GOALS,
+  INDUSTRIES,
+  TARGET_MARKETS,
+  getMarketById,
+} from '../data/markets.ts';
 import { aiApi, fileToDataUrl } from '../lib/api.ts';
-import { saveStartupBrief } from '../lib/firestoreService.ts';
+import { saveStartupBrief, updateStartupMarketAndAi } from '../lib/firestoreService.ts';
 import type { StartupProfile, UserAccount } from '../types.ts';
 
 interface Props {
@@ -26,6 +33,7 @@ const inputCls =
 export function BuilderOnboarding({ user, existingStartup, onSaved, onCancel }: Props) {
   const [step, setStep] = useState(1);
   const [saving, setSaving] = useState(false);
+  const [savingLabel, setSavingLabel] = useState('Saving...');
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
 
@@ -35,6 +43,9 @@ export function BuilderOnboarding({ user, existingStartup, onSaved, onCancel }: 
     existingStartup?.offeringType || 'product'
   );
   const [targetAudience, setTargetAudience] = useState(existingStartup?.targetAudience || '');
+  const [targetMarketId, setTargetMarketId] = useState(
+    existingStartup?.targetMarketId || 'lithuania'
+  );
   const [industry, setIndustry] = useState(existingStartup?.industry || INDUSTRIES[0]);
 
   const [founderCountry, setFounderCountry] = useState(existingStartup?.founderCountry || 'Lithuania');
@@ -68,6 +79,7 @@ export function BuilderOnboarding({ user, existingStartup, onSaved, onCancel }: 
     );
     setOfferingType('both');
     setTargetAudience('Independent specialty cafés and office commuters aged 22–38');
+    setTargetMarketId('lithuania');
     setIndustry('Climate & Sustainability');
     setFounderCountry('Lithuania');
     setFounderCity('Vilnius');
@@ -114,9 +126,11 @@ export function BuilderOnboarding({ user, existingStartup, onSaved, onCancel }: 
       return;
     }
     setSaving(true);
+    setSavingLabel('Saving startup brief...');
     setError('');
     try {
-      const saved = await saveStartupBrief(
+      const selectedMarket = getMarketById(targetMarketId);
+      let saved = await saveStartupBrief(
         user.id,
         user.name,
         {
@@ -124,6 +138,8 @@ export function BuilderOnboarding({ user, existingStartup, onSaved, onCancel }: 
           ideaDescription: ideaDescription.trim(),
           offeringType,
           targetAudience: targetAudience.trim() || 'Early adopters in our niche',
+          targetMarketId: selectedMarket.id,
+          targetMarketName: selectedMarket.name,
           industry,
           founderCountry: founderCountry.trim() || 'Lithuania',
           founderCity: founderCity.trim(),
@@ -144,6 +160,31 @@ export function BuilderOnboarding({ user, existingStartup, onSaved, onCancel }: 
         },
         existingStartup
       );
+
+      const needsInitialStrategy =
+        !saved.plan ||
+        !saved.businessAnalysis ||
+        saved.plan.marketId !== selectedMarket.id;
+
+      if (needsInitialStrategy) {
+        setSavingLabel(`Evaluating SWOT & PESTEL for ${selectedMarket.name}...`);
+        const { snapshot } = await aiApi.generateMarketSnapshot(saved, selectedMarket.id);
+        const { analysis } = await aiApi.generateBusinessAnalysis(
+          saved,
+          selectedMarket.id,
+          snapshot
+        );
+        setSavingLabel(`Building your 30-day €0 action plan...`);
+        const { plan } = await aiApi.generatePlan(saved, selectedMarket.id, 30);
+        saved = await updateStartupMarketAndAi(saved, {
+          targetMarketId: selectedMarket.id,
+          targetMarketName: selectedMarket.name,
+          marketSnapshot: snapshot,
+          businessAnalysis: analysis,
+          plan,
+        });
+      }
+
       onSaved(saved);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save your startup.');
@@ -153,35 +194,49 @@ export function BuilderOnboarding({ user, existingStartup, onSaved, onCancel }: 
   }
 
   return (
-    <div className="max-w-2xl mx-auto py-4 sm:py-8 px-1">
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <div>
-          <p className="text-xs font-semibold text-[var(--fg-muted)]">Step {step} of 3</p>
-          <h1 className="text-2xl font-bold text-[var(--fg)] mt-0.5">
-            {existingStartup ? 'Update your project' : 'Tell us what you’re building'}
-          </h1>
-        </div>
+    <div className="max-w-2xl mx-auto py-3 sm:py-6 px-1">
+      <div className="relative overflow-hidden rounded-[26px] border border-[var(--border)] bg-[#050505] text-white px-6 py-5 mb-6">
+        <img
+          src={builderHorizonImg}
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-center opacity-70"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#050505]/92 via-[#050505]/68 to-[#050505]/30"
+        />
+        <div className="relative z-10 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-white/70">
+              + STEP 0{step} / 03
+            </p>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mt-1">
+              {existingStartup ? 'Update your project' : 'Tell us what you’re building'}
+            </h1>
+          </div>
 
-        <div className="flex items-center gap-2">
-          {!existingStartup && (
-            <button
-              type="button"
-              onClick={fillSampleIdea}
-              className="min-h-[40px] px-3 py-2 rounded-xl border border-[var(--lime-border)] bg-[var(--lime-tint)] text-[var(--fg)] text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-[var(--lime-text)]" />
-              Fill sample
-            </button>
-          )}
-          {onCancel && (
-            <button
-              type="button"
-              onClick={onCancel}
-              className="min-h-[40px] px-3 py-2 rounded-xl border border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--fg-muted)] text-xs font-semibold transition cursor-pointer"
-            >
-              Cancel
-            </button>
-          )}
+          <div className="flex items-center gap-2">
+            {!existingStartup && (
+              <button
+                type="button"
+                onClick={fillSampleIdea}
+                className="min-h-[38px] px-3.5 py-1.5 rounded-full border border-[#B1C85F]/60 bg-[#B1C85F]/15 backdrop-blur-md text-white text-xs font-semibold inline-flex items-center gap-1.5 transition hover:bg-[#B1C85F]/25 cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-[#B1C85F]" />
+                Fill sample
+              </button>
+            )}
+            {onCancel && (
+              <button
+                type="button"
+                onClick={onCancel}
+                className="min-h-[38px] px-3.5 py-1.5 rounded-full border border-white/20 bg-white/10 backdrop-blur-md text-white/85 hover:text-white text-xs font-semibold transition cursor-pointer"
+              >
+                Cancel
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -205,7 +260,7 @@ export function BuilderOnboarding({ user, existingStartup, onSaved, onCancel }: 
         </div>
       )}
 
-      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 sm:p-6 space-y-5">
+      <div className="surface-panel rounded-[24px] p-5 sm:p-6 space-y-5">
         {step === 1 && (
           <>
             <div>
@@ -267,15 +322,32 @@ export function BuilderOnboarding({ user, existingStartup, onSaved, onCancel }: 
               </div>
             </div>
 
-            <div>
-              <label className="block text-sm font-semibold mb-1.5">Target audience</label>
-              <input
-                type="text"
-                value={targetAudience}
-                onChange={(e) => setTargetAudience(e.target.value)}
-                placeholder="e.g., Independent cafés, university students"
-                className={inputCls}
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-semibold mb-1.5">Target audience</label>
+                <input
+                  type="text"
+                  value={targetAudience}
+                  onChange={(e) => setTargetAudience(e.target.value)}
+                  placeholder="e.g., Independent cafés, students"
+                  className={inputCls}
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold mb-1.5">Target market</label>
+                <select
+                  value={targetMarketId}
+                  onChange={(e) => setTargetMarketId(e.target.value)}
+                  className={inputCls}
+                >
+                  {TARGET_MARKETS.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.flag} {m.name} ({m.currencySymbol})
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </>
         )}
@@ -533,11 +605,11 @@ export function BuilderOnboarding({ user, existingStartup, onSaved, onCancel }: 
               {saving ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  Saving...
+                  {savingLabel}
                 </>
               ) : (
                 <>
-                  Save & Pick Country
+                  {existingStartup ? 'Save changes' : 'Build SWOT, PESTEL & Plan'}
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}
