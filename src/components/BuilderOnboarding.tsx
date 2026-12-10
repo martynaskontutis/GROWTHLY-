@@ -20,6 +20,9 @@ interface Props {
   onCancel?: () => void;
 }
 
+const inputCls =
+  'w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] text-[var(--fg)] placeholder:text-[var(--fg-subtle)] focus:border-[var(--lime)] focus:outline-none text-sm';
+
 export function BuilderOnboarding({ user, existingStartup, onSaved, onCancel }: Props) {
   const [step, setStep] = useState(1);
   const [saving, setSaving] = useState(false);
@@ -153,13 +156,10 @@ export function BuilderOnboarding({ user, existingStartup, onSaved, onCancel }: 
     <div className="max-w-2xl mx-auto py-4 sm:py-8 px-1">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
-          <p className="text-xs font-medium text-teal-700">Step {step} of 3</p>
-          <h1 className="text-2xl font-bold text-slate-900 mt-0.5">
-            {existingStartup ? 'Update your project info' : 'Tell us what you’re building'}
+          <p className="text-xs font-semibold text-[var(--fg-muted)]">Step {step} of 3</p>
+          <h1 className="text-2xl font-bold text-[var(--fg)] mt-0.5">
+            {existingStartup ? 'Update your project' : 'Tell us what you’re building'}
           </h1>
-          <p className="text-sm text-slate-600 mt-1">
-            Keep it casual — rough notes are totally fine.
-          </p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -167,17 +167,17 @@ export function BuilderOnboarding({ user, existingStartup, onSaved, onCancel }: 
             <button
               type="button"
               onClick={fillSampleIdea}
-              className="min-h-[40px] px-3 py-2 rounded-xl border border-teal-200 bg-teal-50/70 hover:bg-teal-100/70 text-teal-800 text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
+              className="min-h-[40px] px-3 py-2 rounded-xl border border-[var(--lime-border)] bg-[var(--lime-tint)] text-[var(--fg)] text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
             >
-              <Sparkles className="w-3.5 h-3.5" />
-              Fill sample idea
+              <Sparkles className="w-3.5 h-3.5 text-[var(--lime-text)]" />
+              Fill sample
             </button>
           )}
           {onCancel && (
             <button
               type="button"
               onClick={onCancel}
-              className="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold transition cursor-pointer"
+              className="min-h-[40px] px-3 py-2 rounded-xl border border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--fg-muted)] text-xs font-semibold transition cursor-pointer"
             >
               Cancel
             </button>
@@ -185,7 +185,6 @@ export function BuilderOnboarding({ user, existingStartup, onSaved, onCancel }: 
         </div>
       </div>
 
-      {/* Step bar */}
       <div className="grid grid-cols-3 gap-2 mb-6">
         {[1, 2, 3].map((s) => (
           <button
@@ -193,7 +192,7 @@ export function BuilderOnboarding({ user, existingStartup, onSaved, onCancel }: 
             type="button"
             onClick={() => setStep(s)}
             className={`h-1.5 rounded-full transition cursor-pointer ${
-              s <= step ? 'bg-teal-700' : 'bg-slate-200'
+              s <= step ? 'bg-[var(--lime)]' : 'bg-[var(--border)]'
             }`}
             aria-label={`Go to step ${s}`}
           />
@@ -201,55 +200,49 @@ export function BuilderOnboarding({ user, existingStartup, onSaved, onCancel }: 
       </div>
 
       {error && (
-        <div className="mb-4 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+        <div className="mb-4 rounded-xl bg-[var(--red-tint)] border border-[var(--red-border)] px-4 py-3 text-sm text-[var(--red-text)]">
           {error}
         </div>
       )}
 
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-5 shadow-sm">
+      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 sm:p-6 space-y-5">
         {step === 1 && (
           <>
             <div>
-              <label className="block text-sm font-semibold text-slate-800 mb-1.5">
-                What’s your startup or project called?
-              </label>
+              <label className="block text-sm font-semibold mb-1.5">Project name</label>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g., KavaLoop, StudyPulse, QuickInvoice"
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-teal-600 focus:outline-none text-sm"
+                placeholder="e.g., KavaLoop, StudyPulse"
+                className={inputCls}
               />
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-800 mb-1.5">
-                What does it do? (2–3 plain sentences)
-              </label>
+              <label className="block text-sm font-semibold mb-1.5">What does it do?</label>
               <textarea
                 rows={3}
                 value={ideaDescription}
                 onChange={(e) => setIdeaDescription(e.target.value)}
-                placeholder="What problem does it solve and how does it work?"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-teal-600 focus:outline-none text-sm"
+                placeholder="2–3 plain sentences about the problem and solution."
+                className={`${inputCls} min-h-[88px]`}
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-semibold text-slate-800 mb-1.5">
-                  Is it a product or a service?
-                </label>
+                <label className="block text-sm font-semibold mb-1.5">Type</label>
                 <div className="grid grid-cols-3 gap-2">
                   {(['product', 'service', 'both'] as const).map((type) => (
                     <button
                       key={type}
                       type="button"
                       onClick={() => setOfferingType(type)}
-                      className={`min-h-[42px] rounded-xl border text-xs font-semibold capitalize transition cursor-pointer ${
+                      className={`min-h-[42px] rounded-xl border text-xs font-bold capitalize transition cursor-pointer ${
                         offeringType === type
-                          ? 'bg-teal-700 border-teal-700 text-white'
-                          : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                          ? 'bg-[var(--lime)] border-[var(--lime)] text-[#0A0A0A]'
+                          : 'bg-[var(--bg)] border-[var(--border)] text-[var(--fg-muted)] hover:border-[var(--border-strong)]'
                       }`}
                     >
                       {type}
@@ -259,13 +252,11 @@ export function BuilderOnboarding({ user, existingStartup, onSaved, onCancel }: 
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-slate-800 mb-1.5">
-                  Industry
-                </label>
+                <label className="block text-sm font-semibold mb-1.5">Industry</label>
                 <select
                   value={industry}
                   onChange={(e) => setIndustry(e.target.value)}
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-slate-200 focus:border-teal-600 focus:outline-none text-sm bg-white"
+                  className={inputCls}
                 >
                   {INDUSTRIES.map((ind) => (
                     <option key={ind} value={ind}>
@@ -277,15 +268,13 @@ export function BuilderOnboarding({ user, existingStartup, onSaved, onCancel }: 
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-800 mb-1.5">
-                Who do you think will buy or use it?
-              </label>
+              <label className="block text-sm font-semibold mb-1.5">Target audience</label>
               <input
                 type="text"
                 value={targetAudience}
                 onChange={(e) => setTargetAudience(e.target.value)}
-                placeholder="e.g., Independent cafés, university students, small Shopify owners"
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-teal-600 focus:outline-none text-sm"
+                placeholder="e.g., Independent cafés, university students"
+                className={inputCls}
               />
             </div>
           </>
@@ -295,49 +284,43 @@ export function BuilderOnboarding({ user, existingStartup, onSaved, onCancel }: 
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-semibold text-slate-800 mb-1.5">
-                  Where are you based? (Country)
-                </label>
+                <label className="block text-sm font-semibold mb-1.5">Your country</label>
                 <input
                   type="text"
                   value={founderCountry}
                   onChange={(e) => setFounderCountry(e.target.value)}
-                  placeholder="e.g., Lithuania"
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-teal-600 focus:outline-none text-sm"
+                  placeholder="Lithuania"
+                  className={inputCls}
                 />
               </div>
               <div>
-                <label className="block text-sm font-semibold text-slate-800 mb-1.5">
-                  City
-                </label>
+                <label className="block text-sm font-semibold mb-1.5">City</label>
                 <input
                   type="text"
                   value={founderCity}
                   onChange={(e) => setFounderCity(e.target.value)}
-                  placeholder="e.g., Vilnius"
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-teal-600 focus:outline-none text-sm"
+                  placeholder="Vilnius"
+                  className={inputCls}
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-800 mb-1.5">
-                What stage are you at right now?
-              </label>
+              <label className="block text-sm font-semibold mb-1.5">Current stage</label>
               <div className="grid grid-cols-3 gap-2">
                 {[
-                  { id: 'idea' as const, label: 'Just an idea' },
-                  { id: 'prototype' as const, label: 'Prototype / MVP' },
-                  { id: 'launched' as const, label: 'Live / launched' },
+                  { id: 'idea' as const, label: 'Idea' },
+                  { id: 'prototype' as const, label: 'Prototype' },
+                  { id: 'launched' as const, label: 'Launched' },
                 ].map((s) => (
                   <button
                     key={s.id}
                     type="button"
                     onClick={() => setStage(s.id)}
-                    className={`min-h-[44px] px-2 rounded-xl border text-xs font-semibold transition cursor-pointer ${
+                    className={`min-h-[44px] px-2 rounded-xl border text-xs font-bold transition cursor-pointer ${
                       stage === s.id
-                        ? 'bg-teal-700 border-teal-700 text-white'
-                        : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                        ? 'bg-[var(--lime)] border-[var(--lime)] text-[#0A0A0A]'
+                        : 'bg-[var(--bg)] border-[var(--border)] text-[var(--fg-muted)] hover:border-[var(--border-strong)]'
                     }`}
                   >
                     {s.label}
@@ -347,9 +330,7 @@ export function BuilderOnboarding({ user, existingStartup, onSaved, onCancel }: 
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-800 mb-1.5">
-                Marketing budget (default is €0 — totally fine!)
-              </label>
+              <label className="block text-sm font-semibold mb-1.5">Marketing budget</label>
               <div className="grid grid-cols-2 gap-2">
                 {BUDGET_OPTIONS.map((b) => (
                   <button
@@ -361,8 +342,8 @@ export function BuilderOnboarding({ user, existingStartup, onSaved, onCancel }: 
                     }}
                     className={`min-h-[44px] px-3 rounded-xl border text-xs font-semibold text-left transition cursor-pointer ${
                       budgetLabel === b.label
-                        ? 'bg-teal-50 border-teal-700 text-teal-900'
-                        : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                        ? 'bg-[var(--lime-tint)] border-[var(--lime)] text-[var(--fg)]'
+                        : 'bg-[var(--bg)] border-[var(--border)] text-[var(--fg-muted)] hover:border-[var(--border-strong)]'
                     }`}
                   >
                     {b.label}
@@ -373,21 +354,17 @@ export function BuilderOnboarding({ user, existingStartup, onSaved, onCancel }: 
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-semibold text-slate-800 mb-1.5">
-                  Team size
-                </label>
+                <label className="block text-sm font-semibold mb-1.5">Team size</label>
                 <input
                   type="text"
                   value={teamSize}
                   onChange={(e) => setTeamSize(e.target.value)}
-                  placeholder="Solo founder, 2 co-founders..."
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-teal-600 focus:outline-none text-sm"
+                  placeholder="Solo founder"
+                  className={inputCls}
                 />
               </div>
               <div>
-                <label className="block text-sm font-semibold text-slate-800 mb-1.5">
-                  Time you can put in per day (hours)
-                </label>
+                <label className="block text-sm font-semibold mb-1.5">Hours per day</label>
                 <input
                   type="number"
                   min={0.5}
@@ -395,21 +372,19 @@ export function BuilderOnboarding({ user, existingStartup, onSaved, onCancel }: 
                   step={0.5}
                   value={hoursPerDay}
                   onChange={(e) => setHoursPerDay(Number(e.target.value) || 1)}
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-teal-600 focus:outline-none text-sm tabular-nums"
+                  className={`${inputCls} tabular-nums`}
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-800 mb-1.5">
-                Main skills on your team (optional)
-              </label>
+              <label className="block text-sm font-semibold mb-1.5">Team skills (optional)</label>
               <input
                 type="text"
                 value={teamSkills}
                 onChange={(e) => setTeamSkills(e.target.value)}
-                placeholder="e.g., Coding, design, TikTok videos, cold outreach"
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-teal-600 focus:outline-none text-sm"
+                placeholder="Coding, design, outreach..."
+                className={inputCls}
               />
             </div>
           </>
@@ -418,9 +393,7 @@ export function BuilderOnboarding({ user, existingStartup, onSaved, onCancel }: 
         {step === 3 && (
           <>
             <div>
-              <label className="block text-sm font-semibold text-slate-800 mb-1.5">
-                What are you aiming for first?
-              </label>
+              <label className="block text-sm font-semibold mb-1.5">Goals</label>
               <div className="flex flex-wrap gap-2">
                 {FOUNDER_GOALS.map((g) => {
                   const active = goals.includes(g);
@@ -431,8 +404,8 @@ export function BuilderOnboarding({ user, existingStartup, onSaved, onCancel }: 
                       onClick={() => toggleGoal(g)}
                       className={`min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer ${
                         active
-                          ? 'bg-teal-700 border-teal-700 text-white'
-                          : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                          ? 'bg-[var(--lime)] border-[var(--lime)] text-[#0A0A0A]'
+                          : 'bg-[var(--bg)] border-[var(--border)] text-[var(--fg-muted)]'
                       }`}
                     >
                       {active && <Check className="w-3.5 h-3.5" />}
@@ -444,77 +417,67 @@ export function BuilderOnboarding({ user, existingStartup, onSaved, onCancel }: 
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-800 mb-1.5">
-                Customer target number
-              </label>
+              <label className="block text-sm font-semibold mb-1.5">Customer target</label>
               <input
                 type="number"
                 min={1}
                 max={10000}
                 value={customerGoal}
                 onChange={(e) => setCustomerGoal(Number(e.target.value) || 100)}
-                className="w-36 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 focus:border-teal-600 focus:outline-none text-sm tabular-nums"
+                className={`${inputCls} !w-36 tabular-nums`}
               />
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-800 mb-1.5">
-                What have you tried so far? (optional)
-              </label>
+              <label className="block text-sm font-semibold mb-1.5">What have you tried? (optional)</label>
               <textarea
                 rows={2}
                 value={actionsTaken}
                 onChange={(e) => setActionsTaken(e.target.value)}
-                placeholder="e.g., Talked to 5 friends, built a landing page, posted in a group..."
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-teal-600 focus:outline-none text-sm"
+                placeholder="Talked to 5 people, built a landing page..."
+                className={`${inputCls} min-h-[72px]`}
               />
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-800 mb-1.5">
-                What’s feeling stuck right now? (optional)
-              </label>
+              <label className="block text-sm font-semibold mb-1.5">Biggest blocker? (optional)</label>
               <textarea
                 rows={2}
                 value={challenges}
                 onChange={(e) => setChallenges(e.target.value)}
-                placeholder="e.g., Not sure where to find people outside my friends, afraid of cold messaging"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-teal-600 focus:outline-none text-sm"
+                placeholder="Finding buyers outside my circle..."
+                className={`${inputCls} min-h-[72px]`}
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
               <div>
-                <label className="block text-sm font-semibold text-slate-800 mb-1.5">
-                  Website or link (optional)
-                </label>
+                <label className="block text-sm font-semibold mb-1.5">Website (optional)</label>
                 <input
                   type="url"
                   value={websiteUrl}
                   onChange={(e) => setWebsiteUrl(e.target.value)}
                   placeholder="https://..."
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-teal-600 focus:outline-none text-sm"
+                  className={inputCls}
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-slate-800 mb-1.5">
-                  Pitch deck or file (optional)
-                </label>
-                <label className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-dashed border-slate-300 hover:border-teal-600 text-xs font-medium text-slate-600 flex items-center justify-center gap-2 cursor-pointer transition">
+                <label className="block text-sm font-semibold mb-1.5">Pitch deck or file (optional)</label>
+                <label className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-dashed border-[var(--border-strong)] hover:border-[var(--lime)] text-xs font-medium text-[var(--fg-muted)] flex items-center justify-center gap-2 cursor-pointer transition">
                   {uploading ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin text-teal-700" />
+                      <Loader2 className="w-4 h-4 animate-spin text-[var(--lime)]" />
                       Uploading...
                     </>
                   ) : pitchDeckName ? (
                     <>
-                      <FileText className="w-4 h-4 text-teal-700" />
+                      <FileText className="w-4 h-4 text-[var(--lime-text)]" />
                       <span className="truncate">{pitchDeckName}</span>
                     </>
                   ) : (
                     <>
-                      <Upload className="w-4 h-4 text-slate-400" />
+                      <Upload className="w-4 h-4" />
                       Attach PDF or image
                     </>
                   )}
@@ -530,13 +493,12 @@ export function BuilderOnboarding({ user, existingStartup, onSaved, onCancel }: 
           </>
         )}
 
-        {/* Footer buttons */}
-        <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
+        <div className="pt-3 border-t border-[var(--border)] flex items-center justify-between gap-3">
           {step > 1 ? (
             <button
               type="button"
               onClick={() => setStep((s) => s - 1)}
-              className="min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
+              className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[var(--border)] hover:border-[var(--border-strong)] text-sm font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
               Back
@@ -550,13 +512,13 @@ export function BuilderOnboarding({ user, existingStartup, onSaved, onCancel }: 
               type="button"
               onClick={() => {
                 if (step === 1 && (!name.trim() || !ideaDescription.trim())) {
-                  setError('Add a name and short description so we can tailor your plan.');
+                  setError('Add a name and short description first.');
                   return;
                 }
                 setError('');
                 setStep((s) => s + 1);
               }}
-              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
+              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[var(--lime)] hover:bg-[var(--lime-hover)] text-[#0A0A0A] text-sm font-bold inline-flex items-center gap-1.5 transition cursor-pointer"
             >
               Next
               <ArrowRight className="w-4 h-4" />
@@ -566,7 +528,7 @@ export function BuilderOnboarding({ user, existingStartup, onSaved, onCancel }: 
               type="button"
               disabled={saving}
               onClick={handleSubmit}
-              className="min-h-[44px] px-6 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center gap-2 transition cursor-pointer"
+              className="min-h-[44px] px-6 py-2.5 rounded-xl bg-[var(--lime)] hover:bg-[var(--lime-hover)] disabled:opacity-60 text-[#0A0A0A] text-sm font-bold inline-flex items-center gap-2 transition cursor-pointer"
             >
               {saving ? (
                 <>

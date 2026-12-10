@@ -30,16 +30,18 @@ interface Props {
   onStartupUpdated: (startup: StartupProfile, adaptation?: PlanAdaptation) => void;
 }
 
+const fieldCls =
+  'w-full min-h-[42px] px-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] text-[var(--fg)] placeholder:text-[var(--fg-subtle)] focus:border-[var(--lime)] focus:outline-none text-sm';
+
 export function TaskDrawer({ startup, task, onClose, onStartupUpdated }: Props) {
   const [tab, setTab] = useState<'do' | 'log' | 'chat'>('do');
 
-  // Long instructions hidden until pressed!
+  // Long instructions hidden until pressed
   const [showSteps, setShowSteps] = useState(false);
   const [showWhere, setShowWhere] = useState(false);
   const [showScript, setShowScript] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  // Evidence form
   const [notes, setNotes] = useState(task.evidence?.notes || '');
   const [link, setLink] = useState(task.evidence?.link || '');
   const [fileUrl, setFileUrl] = useState(task.evidence?.fileUrl || '');
@@ -56,7 +58,6 @@ export function TaskDrawer({ startup, task, onClose, onStartupUpdated }: Props) 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  // Built-in AI Mentor chat
   const [chatHistory, setChatHistory] = useState<TaskAssistantMessage[]>([]);
   const [question, setQuestion] = useState('');
   const [asking, setAsking] = useState(false);
@@ -67,7 +68,7 @@ export function TaskDrawer({ startup, task, onClose, onStartupUpdated }: Props) 
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      // Clipboard blocked in some frames
+      // Ignore
     }
   }
 
@@ -109,13 +110,11 @@ export function TaskDrawer({ startup, task, onClose, onStartupUpdated }: Props) 
         submittedAt: new Date().toISOString(),
       };
 
-      // Ask server AI to adapt upcoming tasks based on real results
       let adaptationResult;
       try {
         const res = await aiApi.adaptPlan(startup, task, evidence);
         adaptationResult = res.adaptation;
       } catch {
-        // Still allow saving completed task even if AI adaptation times out
         adaptationResult = undefined;
       }
 
@@ -162,42 +161,40 @@ export function TaskDrawer({ startup, task, onClose, onStartupUpdated }: Props) 
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-[1px]">
-      <div className="w-full max-w-xl bg-white h-full flex flex-col shadow-2xl">
-        {/* Top bar */}
-        <div className="px-5 py-4 border-b border-slate-200 flex items-start justify-between gap-3">
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-[2px]">
+      <div className="w-full max-w-xl bg-[var(--bg)] text-[var(--fg)] border-l border-[var(--border)] h-full flex flex-col">
+        <div className="px-5 py-4 border-b border-[var(--border)] flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold text-teal-700">
+            <p className="text-xs font-semibold text-[var(--lime-text)]">
               Day {task.dayNumber} · {task.channel} · <Clock className="w-3 h-3 inline" />{' '}
               {task.estimatedMinutes}m · {task.estimatedCost}
             </p>
-            <h2 className="text-lg font-bold text-slate-900 mt-0.5">{task.title}</h2>
+            <h2 className="text-lg font-bold mt-0.5">{task.title}</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="min-w-[40px] min-h-[40px] rounded-xl hover:bg-slate-100 flex items-center justify-center text-slate-500 cursor-pointer"
+            className="min-w-[40px] min-h-[40px] rounded-xl hover:bg-[var(--surface)] flex items-center justify-center text-[var(--fg-muted)] cursor-pointer"
             aria-label="Close task"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Simple 3-tab switcher */}
-        <div className="px-5 pt-3 pb-2 border-b border-slate-100 flex gap-2">
+        <div className="px-5 pt-3 pb-2 border-b border-[var(--border)] flex gap-2">
           {[
-            { id: 'do' as const, label: 'Overview & Guide' },
-            { id: 'log' as const, label: task.status === 'completed' ? 'Logged Proof' : 'Log Result' },
-            { id: 'chat' as const, label: 'Ask Mentor' },
+            { id: 'do' as const, label: 'Guide' },
+            { id: 'log' as const, label: task.status === 'completed' ? 'Proof' : 'Log Result' },
+            { id: 'chat' as const, label: 'Mentor' },
           ].map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+              className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
                 tab === item.id
-                  ? 'bg-teal-700 text-white'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
+                  ? 'bg-[var(--lime)] text-[#0A0A0A]'
+                  : 'bg-[var(--surface)] text-[var(--fg-muted)] hover:text-[var(--fg)]'
               }`}
             >
               {item.label}
@@ -205,48 +202,42 @@ export function TaskDrawer({ startup, task, onClose, onStartupUpdated }: Props) 
           ))}
         </div>
 
-        {/* Scrollable body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
           {error && (
-            <div className="rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-xs text-red-700">
+            <div className="rounded-xl bg-[var(--red-tint)] border border-[var(--red-border)] px-3.5 py-2.5 text-xs text-[var(--red-text)]">
               {error}
             </div>
           )}
 
           {tab === 'do' && (
             <>
-              <div className="p-4 rounded-2xl bg-slate-50 space-y-2">
-                <p className="text-sm text-slate-800 leading-relaxed">{task.whyItMatters}</p>
-                <p className="text-xs text-slate-600">
-                  <strong>Goal:</strong> {task.successMetric}
+              <div className="p-4 rounded-2xl bg-[var(--surface)] border border-[var(--border)] space-y-2">
+                <p className="text-sm leading-relaxed">{task.whyItMatters}</p>
+                <p className="text-xs text-[var(--fg-muted)]">
+                  <strong className="text-[var(--fg)]">Goal:</strong> {task.successMetric}
                 </p>
-                <p className="text-xs text-slate-500">
-                  <strong>Quick proof:</strong> {task.evidenceRequired}
+                <p className="text-xs text-[var(--fg-muted)]">
+                  <strong className="text-[var(--fg)]">Proof:</strong> {task.evidenceRequired}
                 </p>
               </div>
 
-              {/* Long instructions ONLY show when pressed */}
-              <div className="border border-slate-200 rounded-2xl divide-y divide-slate-100 px-4">
+              <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl divide-y divide-[var(--border)] px-4">
                 <div className="py-3">
                   <button
                     type="button"
                     onClick={() => setShowSteps((s) => !s)}
                     className="w-full min-h-[40px] flex items-center justify-between text-left cursor-pointer"
                   >
-                    <span className="text-sm font-semibold text-slate-900">
-                      Step-by-step instructions ({task.instructions.length} steps)
+                    <span className="text-sm font-semibold">
+                      Step-by-step instructions ({task.instructions.length})
                     </span>
-                    <span className="text-xs font-semibold text-teal-700 inline-flex items-center gap-1">
+                    <span className="text-xs font-semibold text-[var(--fg-muted)] inline-flex items-center gap-1">
                       {showSteps ? 'Hide' : 'Show'}
-                      {showSteps ? (
-                        <ChevronUp className="w-4 h-4" />
-                      ) : (
-                        <ChevronDown className="w-4 h-4" />
-                      )}
+                      {showSteps ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                     </span>
                   </button>
                   {showSteps && (
-                    <ol className="mt-2.5 space-y-2 text-sm text-slate-700 list-decimal pl-5">
+                    <ol className="mt-2.5 space-y-2 text-sm text-[var(--fg-muted)] list-decimal pl-5">
                       {task.instructions.map((step, i) => (
                         <li key={i} className="leading-relaxed">
                           {step}
@@ -262,20 +253,16 @@ export function TaskDrawer({ startup, task, onClose, onStartupUpdated }: Props) 
                     onClick={() => setShowWhere((s) => !s)}
                     className="w-full min-h-[40px] flex items-center justify-between text-left cursor-pointer"
                   >
-                    <span className="text-sm font-semibold text-slate-900">
-                      Where to look ({task.whereToLook.length} places)
+                    <span className="text-sm font-semibold">
+                      Where to look ({task.whereToLook.length})
                     </span>
-                    <span className="text-xs font-semibold text-teal-700 inline-flex items-center gap-1">
+                    <span className="text-xs font-semibold text-[var(--fg-muted)] inline-flex items-center gap-1">
                       {showWhere ? 'Hide' : 'Show'}
-                      {showWhere ? (
-                        <ChevronUp className="w-4 h-4" />
-                      ) : (
-                        <ChevronDown className="w-4 h-4" />
-                      )}
+                      {showWhere ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                     </span>
                   </button>
                   {showWhere && (
-                    <ul className="mt-2.5 space-y-1.5 text-sm text-slate-700 list-disc pl-5">
+                    <ul className="mt-2.5 space-y-1.5 text-sm text-[var(--fg-muted)] list-disc pl-5">
                       {task.whereToLook.map((w, i) => (
                         <li key={i}>{w}</li>
                       ))}
@@ -289,30 +276,26 @@ export function TaskDrawer({ startup, task, onClose, onStartupUpdated }: Props) 
                     onClick={() => setShowScript((s) => !s)}
                     className="w-full min-h-[40px] flex items-center justify-between text-left cursor-pointer"
                   >
-                    <span className="text-sm font-semibold text-slate-900">
-                      Ready-to-send message ({task.outreachLanguage})
+                    <span className="text-sm font-semibold">
+                      Outreach script ({task.outreachLanguage})
                     </span>
-                    <span className="text-xs font-semibold text-teal-700 inline-flex items-center gap-1">
+                    <span className="text-xs font-semibold text-[var(--fg-muted)] inline-flex items-center gap-1">
                       {showScript ? 'Hide' : 'Show'}
-                      {showScript ? (
-                        <ChevronUp className="w-4 h-4" />
-                      ) : (
-                        <ChevronDown className="w-4 h-4" />
-                      )}
+                      {showScript ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                     </span>
                   </button>
                   {showScript && (
                     <div className="mt-2.5 space-y-2">
-                      <pre className="whitespace-pre-wrap font-sans text-xs text-slate-800 bg-slate-50 border border-slate-200 rounded-xl p-3.5 leading-relaxed">
+                      <pre className="whitespace-pre-wrap font-sans text-xs bg-[var(--bg)] border border-[var(--border)] rounded-xl p-3.5 leading-relaxed">
                         {task.outreachScript}
                       </pre>
                       <button
                         type="button"
                         onClick={handleCopyScript}
-                        className="min-h-[36px] px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer"
+                        className="min-h-[36px] px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                       >
-                        {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                        {copied ? 'Copied!' : 'Copy message'}
+                        {copied ? <Check className="w-3.5 h-3.5 text-[var(--lime-text)]" /> : <Copy className="w-3.5 h-3.5" />}
+                        {copied ? 'Copied' : 'Copy'}
                       </button>
                     </div>
                   )}
@@ -323,18 +306,18 @@ export function TaskDrawer({ startup, task, onClose, onStartupUpdated }: Props) 
                 <button
                   type="button"
                   onClick={() => setTab('log')}
-                  className="flex-1 min-h-[46px] px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                  className="flex-1 min-h-[46px] px-4 py-2.5 rounded-xl bg-[var(--lime)] hover:bg-[var(--lime-hover)] text-[#0A0A0A] text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <CheckCircle2 className="w-4 h-4" />
-                  {task.status === 'completed' ? 'View / update proof' : 'I did it — log result'}
+                  {task.status === 'completed' ? 'Update proof' : 'Log result'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setTab('chat')}
-                  className="min-h-[46px] px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="min-h-[46px] px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <MessageSquare className="w-4 h-4 text-teal-700" />
-                  Help me
+                  <MessageSquare className="w-4 h-4 text-[var(--lime-text)]" />
+                  Mentor
                 </button>
               </div>
             </>
@@ -342,19 +325,15 @@ export function TaskDrawer({ startup, task, onClose, onStartupUpdated }: Props) 
 
           {tab === 'log' && (
             <form onSubmit={handleCompleteAndAdapt} className="space-y-4">
-              <p className="text-xs text-slate-600">
-                Drop your real numbers (even 0 replies helps!) — the AI will tweak your next days to match what’s actually working.
-              </p>
-
               <div className="grid grid-cols-2 gap-3">
                 {[
-                  { label: 'People contacted', val: contacted, set: setContacted },
-                  { label: 'Replies received', val: replies, set: setReplies },
-                  { label: 'Signups / trials', val: signups, set: setSignups },
+                  { label: 'Contacted', val: contacted, set: setContacted },
+                  { label: 'Replies', val: replies, set: setReplies },
+                  { label: 'Signups', val: signups, set: setSignups },
                   { label: 'Customers won', val: payingCustomers, set: setPayingCustomers },
                 ].map((f) => (
                   <div key={f.label}>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    <label className="block text-xs font-semibold text-[var(--fg-muted)] mb-1">
                       {f.label}
                     </label>
                     <input
@@ -362,55 +341,55 @@ export function TaskDrawer({ startup, task, onClose, onStartupUpdated }: Props) 
                       min={0}
                       value={f.val}
                       onChange={(e) => f.set(Number(e.target.value) || 0)}
-                      className="w-full min-h-[42px] px-3 rounded-xl border border-slate-200 text-sm tabular-nums"
+                      className={`${fieldCls} tabular-nums`}
                     />
                   </div>
                 ))}
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Quick summary of what happened
+                <label className="block text-xs font-semibold text-[var(--fg-muted)] mb-1">
+                  What happened
                 </label>
                 <textarea
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="e.g., Messaged 12 café owners on Instagram, 4 replied asking about cup washing"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+                  placeholder="Quick summary..."
+                  className={`${fieldCls} py-2 min-h-[72px]`}
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    What worked?
+                  <label className="block text-xs font-semibold text-[var(--fg-muted)] mb-1">
+                    Worked
                   </label>
                   <input
                     type="text"
                     value={whatWorked}
                     onChange={(e) => setWhatWorked(e.target.value)}
-                    placeholder="Short local voice notes..."
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-slate-200 text-sm"
+                    placeholder="What got replies..."
+                    className={fieldCls}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    What flopped?
+                  <label className="block text-xs font-semibold text-[var(--fg-muted)] mb-1">
+                    Didn’t work
                   </label>
                   <input
                     type="text"
                     value={whatDidntWork}
                     onChange={(e) => setWhatDidntWork(e.target.value)}
-                    placeholder="Cold emails got ignored..."
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-slate-200 text-sm"
+                    placeholder="What fell flat..."
+                    className={fieldCls}
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-[var(--fg-muted)] mb-1">
                     Proof link (optional)
                   </label>
                   <input
@@ -418,20 +397,20 @@ export function TaskDrawer({ startup, task, onClose, onStartupUpdated }: Props) 
                     value={link}
                     onChange={(e) => setLink(e.target.value)}
                     placeholder="https://..."
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-slate-200 text-sm"
+                    className={fieldCls}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Screenshot or file (optional)
+                  <label className="block text-xs font-semibold text-[var(--fg-muted)] mb-1">
+                    File (optional)
                   </label>
-                  <label className="w-full min-h-[42px] px-3 rounded-xl border border-dashed border-slate-300 hover:border-teal-600 text-xs text-slate-600 flex items-center justify-center gap-2 cursor-pointer">
+                  <label className="w-full min-h-[42px] px-3 rounded-xl border border-dashed border-[var(--border-strong)] hover:border-[var(--lime)] text-xs text-[var(--fg-muted)] flex items-center justify-center gap-2 cursor-pointer">
                     {uploading ? (
-                      <Loader2 className="w-4 h-4 animate-spin text-teal-700" />
+                      <Loader2 className="w-4 h-4 animate-spin text-[var(--lime)]" />
                     ) : (
-                      <Upload className="w-4 h-4 text-slate-400" />
+                      <Upload className="w-4 h-4" />
                     )}
-                    <span className="truncate">{fileName || 'Upload screenshot'}</span>
+                    <span className="truncate">{fileName || 'Upload proof'}</span>
                     <input
                       type="file"
                       accept=".png,.jpg,.jpeg,.webp,.pdf,.txt,.csv"
@@ -445,17 +424,17 @@ export function TaskDrawer({ startup, task, onClose, onStartupUpdated }: Props) 
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-[var(--lime)] hover:bg-[var(--lime-hover)] disabled:opacity-60 text-[#0A0A0A] text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 {submitting ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    Saving & adapting next days...
+                    Saving & adapting...
                   </>
                 ) : (
                   <>
                     <Sparkles className="w-4 h-4" />
-                    Save result & adapt my plan
+                    Save & adapt plan
                   </>
                 )}
               </button>
@@ -466,15 +445,15 @@ export function TaskDrawer({ startup, task, onClose, onStartupUpdated }: Props) 
             <div className="flex flex-col h-full space-y-3">
               <div className="flex flex-wrap gap-1.5">
                 {[
-                  'Make this outreach shorter and more casual',
-                  'I feel nervous messaging strangers — give me an easier way',
+                  'Make this script shorter',
+                  'Give me an easier first step',
                   'What if nobody replies?',
                 ].map((q) => (
                   <button
                     key={q}
                     type="button"
                     onClick={() => handleAskMentor(q)}
-                    className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-teal-50 text-xs text-slate-700 hover:text-teal-900 transition cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--lime)] text-xs transition cursor-pointer"
                   >
                     {q}
                   </button>
@@ -483,8 +462,8 @@ export function TaskDrawer({ startup, task, onClose, onStartupUpdated }: Props) 
 
               <div className="flex-1 min-h-[200px] space-y-2.5">
                 {chatHistory.length === 0 ? (
-                  <p className="text-xs text-slate-500 pt-4 text-center">
-                    Ask anything about today’s task — your mentor knows your idea and target country.
+                  <p className="text-xs text-[var(--fg-muted)] pt-4 text-center">
+                    Ask anything about today’s task.
                   </p>
                 ) : (
                   chatHistory.map((m, idx) => (
@@ -492,8 +471,8 @@ export function TaskDrawer({ startup, task, onClose, onStartupUpdated }: Props) 
                       key={idx}
                       className={`p-3 rounded-2xl text-sm leading-relaxed ${
                         m.role === 'user'
-                          ? 'bg-teal-700 text-white ml-8'
-                          : 'bg-slate-100 text-slate-800 mr-6'
+                          ? 'bg-[var(--lime)] text-[#0A0A0A] font-medium ml-8'
+                          : 'bg-[var(--surface)] border border-[var(--border)] mr-6'
                       }`}
                     >
                       {m.text}
@@ -501,8 +480,8 @@ export function TaskDrawer({ startup, task, onClose, onStartupUpdated }: Props) 
                   ))
                 )}
                 {asking && (
-                  <div className="p-3 rounded-2xl bg-slate-100 text-xs text-slate-500 inline-flex items-center gap-2">
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <div className="p-3 rounded-2xl bg-[var(--surface)] text-xs text-[var(--fg-muted)] inline-flex items-center gap-2">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--lime)]" />
                     Thinking...
                   </div>
                 )}
@@ -513,19 +492,19 @@ export function TaskDrawer({ startup, task, onClose, onStartupUpdated }: Props) 
                   e.preventDefault();
                   handleAskMentor();
                 }}
-                className="flex gap-2 pt-2 border-t border-slate-100"
+                className="flex gap-2 pt-2 border-t border-[var(--border)]"
               >
                 <input
                   type="text"
                   value={question}
                   onChange={(e) => setQuestion(e.target.value)}
-                  placeholder="Ask your startup mentor..."
-                  className="flex-1 min-h-[44px] px-3.5 rounded-xl border border-slate-200 focus:border-teal-600 focus:outline-none text-sm"
+                  placeholder="Ask your mentor..."
+                  className={fieldCls}
                 />
                 <button
                   type="submit"
                   disabled={asking || !question.trim()}
-                  className="min-w-[44px] min-h-[44px] rounded-xl bg-teal-700 hover:bg-teal-800 disabled:opacity-50 text-white flex items-center justify-center cursor-pointer"
+                  className="min-w-[44px] min-h-[44px] rounded-xl bg-[var(--lime)] hover:bg-[var(--lime-hover)] disabled:opacity-50 text-[#0A0A0A] flex items-center justify-center cursor-pointer"
                   aria-label="Send message"
                 >
                   <Send className="w-4 h-4" />

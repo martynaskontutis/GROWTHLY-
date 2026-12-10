@@ -1,24 +1,39 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>FirstHundred — First 100 Customers with €0</title>
-    <meta name="description" content="AI-powered adaptive startup execution and matching platform helping new founders win their first 100 customers with €0 budget, tailored to any target market." />
-    <meta property="og:title" content="FirstHundred — First 100 Customers with €0" />
-    <meta property="og:description" content="AI-powered adaptive startup execution and matching platform helping new founders win their first 100 customers with €0 budget, tailored to any target market." />
+    <title>Growthly — First 100 Customers with €0</title>
+    <meta
+      name="description"
+      content="Growthly helps new founders win their first 100 customers with €0 and connects real traction with early investors."
+    />
+    <meta property="og:title" content="Growthly — First 100 Customers with €0" />
+    <meta
+      property="og:description"
+      content="Growthly helps new founders win their first 100 customers with €0 and connects real traction with early investors."
+    />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
       rel="stylesheet"
     />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('growthly-theme');
+          document.documentElement.setAttribute('data-theme', saved === 'light' ? 'light' : 'dark');
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      })();
+    </script>
   </head>
-  <body class="bg-slate-50 text-slate-900 antialiased selection:bg-blue-100 selection:text-blue-900">
+  <body class="antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

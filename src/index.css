@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "leaflet/dist/leaflet.css";
 
 @theme {
   --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
@@ -7,16 +6,75 @@
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0a0a0a;
+  --surface: #121212;
+  --surface-2: #1a1a1a;
+  --border: #262626;
+  --border-strong: #3d3d3d;
+  --fg: #ffffff;
+  --fg-muted: #a3a3a3;
+  --fg-subtle: #737373;
+  --lime: #b1c85f;
+  --lime-hover: #c0d670;
+  --lime-fg: #0a0a0a;
+  --lime-text: #b1c85f;
+  --lime-tint: rgba(177, 200, 95, 0.12);
+  --lime-border: rgba(177, 200, 95, 0.36);
+  --red: #ba0001;
+  --red-hover: #d10a0b;
+  --red-fg: #ffffff;
+  --red-text: #e03a3b;
+  --red-tint: rgba(186, 0, 1, 0.18);
+  --red-border: rgba(186, 0, 1, 0.5);
+  --inv-bg: #ffffff;
+  --inv-fg: #0a0a0a;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #f7f7f7;
+  --surface-2: #efefef;
+  --border: #e5e5e5;
+  --border-strong: #cccccc;
+  --fg: #0a0a0a;
+  --fg-muted: #525252;
+  --fg-subtle: #737373;
+  --lime: #b1c85f;
+  --lime-hover: #a2b950;
+  --lime-fg: #0a0a0a;
+  --lime-text: #0a0a0a;
+  --lime-tint: rgba(177, 200, 95, 0.22);
+  --lime-border: rgba(177, 200, 95, 0.7);
+  --red: #ba0001;
+  --red-hover: #9e0001;
+  --red-fg: #ffffff;
+  --red-text: #ba0001;
+  --red-tint: rgba(186, 0, 1, 0.08);
+  --red-border: rgba(186, 0, 1, 0.35);
+  --inv-bg: #0a0a0a;
+  --inv-fg: #ffffff;
+}
+
 @layer base {
   body {
     font-family: var(--font-sans);
-    color: #0f172a;
-    background-color: #f8fafc;
+    color: var(--fg);
+    background-color: var(--bg);
+    transition: background-color 180ms ease, color 180ms ease;
   }
 
   h1, h2, h3, h4 {
     font-family: var(--font-display);
     letter-spacing: -0.02em;
+  }
+
+  ::selection {
+    background-color: var(--lime);
+    color: #0a0a0a;
   }
 }
 
@@ -26,17 +84,6 @@
 
 .text-balance {
   text-wrap: balance;
-}
-
-.leaflet-container {
-  font-family: var(--font-sans);
-  background-color: #e2e8f0;
-  z-index: 1;
-}
-
-.fh-market-pin {
-  background: transparent;
-  border: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -25,10 +25,10 @@ interface Props {
 }
 
 const PLAN_DURATIONS = [
-  { days: 7, label: '7 days' },
-  { days: 14, label: '14 days' },
-  { days: 30, label: '30 days' },
-  { days: 90, label: '90 days' },
+  { days: 7, label: '7d' },
+  { days: 14, label: '14d' },
+  { days: 30, label: '30d' },
+  { days: 90, label: '90d' },
 ];
 
 export function MarketSelector({
@@ -50,7 +50,6 @@ export function MarketSelector({
   const [buildingStep, setBuildingStep] = useState<string | null>(null);
   const [error, setError] = useState('');
 
-  // Collapsible sections inside Market Snapshot (long details hidden until pressed)
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
   const toggleSection = (key: string) =>
     setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -112,8 +111,7 @@ export function MarketSelector({
     let current = startup;
 
     try {
-      // 1. Save selected market
-      setBuildingStep(`Researching ${market.name} market data...`);
+      setBuildingStep(`Researching ${market.name}...`);
       const { snapshot } = await aiApi.generateMarketSnapshot(current, market.id);
       current = await updateStartupMarketAndAi(current, {
         targetMarketId: market.id,
@@ -122,16 +120,14 @@ export function MarketSelector({
       });
       onStartupUpdated(current);
 
-      // 2. Generate business analysis
-      setBuildingStep(`Writing SWOT, PESTEL & first-customer guide for ${market.name}...`);
+      setBuildingStep(`Writing SWOT & PESTEL for ${market.name}...`);
       const { analysis } = await aiApi.generateBusinessAnalysis(current, market.id, snapshot);
       current = await updateStartupMarketAndAi(current, {
         businessAnalysis: analysis,
       });
       onStartupUpdated(current);
 
-      // 3. Generate adaptive execution plan
-      setBuildingStep(`Building your ${effectiveDays}-day zero-budget action plan...`);
+      setBuildingStep(`Building ${effectiveDays}-day plan...`);
       const { plan } = await aiApi.generatePlan(current, market.id, effectiveDays);
       current = await updateStartupMarketAndAi(current, {
         plan,
@@ -144,7 +140,7 @@ export function MarketSelector({
       setError(
         err instanceof Error
           ? err.message
-          : 'Something went wrong while generating your market plan. Try again.'
+          : 'Could not generate market plan. Please try again.'
       );
     }
   }
@@ -155,12 +151,11 @@ export function MarketSelector({
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Where do you want to launch?</h1>
-          <p className="text-sm text-slate-600 mt-1">
-            Tap a country or region on the map — we’ll tailor your research, local scripts, and daily tasks to it.
+          <h1 className="text-2xl font-bold">Target market</h1>
+          <p className="text-sm text-[var(--fg-muted)] mt-1">
+            Pick a country or region on the map.
           </p>
         </div>
 
@@ -168,34 +163,32 @@ export function MarketSelector({
           type="button"
           disabled={loadingSuggest || Boolean(buildingStep)}
           onClick={handleAiSuggest}
-          className="min-h-[42px] px-4 py-2 rounded-xl border border-teal-200 bg-teal-50 hover:bg-teal-100/80 text-teal-900 text-sm font-semibold inline-flex items-center gap-2 transition cursor-pointer disabled:opacity-60"
+          className="min-h-[42px] px-4 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--lime)] text-xs font-semibold inline-flex items-center gap-2 transition cursor-pointer disabled:opacity-60"
         >
           {loadingSuggest ? (
             <>
-              <Loader2 className="w-4 h-4 animate-spin" />
-              Comparing markets...
+              <Loader2 className="w-4 h-4 animate-spin text-[var(--lime)]" />
+              Comparing...
             </>
           ) : (
             <>
-              <Sparkles className="w-4 h-4 text-teal-700" />
-              Not sure? Let AI suggest
+              <Sparkles className="w-4 h-4 text-[var(--lime-text)]" />
+              Let AI suggest
             </>
           )}
         </button>
       </div>
 
       {error && (
-        <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+        <div className="rounded-xl bg-[var(--red-tint)] border border-[var(--red-border)] px-4 py-3 text-sm text-[var(--red-text)]">
           {error}
         </div>
       )}
 
-      {/* AI Market Suggestions */}
       {suggestions.length > 0 && (
-        <div className="bg-white border border-teal-200/80 rounded-2xl p-4 sm:p-5 space-y-3">
-          <p className="text-sm font-bold text-slate-900 flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-teal-700" />
-            AI picks for {startup.name}
+        <div className="bg-[var(--surface)] border border-[var(--lime-border)] rounded-2xl p-4 sm:p-5 space-y-3">
+          <p className="text-xs font-bold uppercase tracking-wider text-[var(--lime-text)]">
+            AI Suggestions
           </p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {suggestions.map((s) => {
@@ -208,22 +201,21 @@ export function MarketSelector({
                   onClick={() => handleSelectMarket(s.marketId)}
                   className={`text-left p-3.5 rounded-xl border transition cursor-pointer ${
                     isSelected
-                      ? 'border-teal-700 bg-teal-50/60'
-                      : 'border-slate-200 hover:border-teal-300 bg-white'
+                      ? 'border-[var(--lime)] bg-[var(--lime-tint)]'
+                      : 'border-[var(--border)] hover:border-[var(--border-strong)] bg-[var(--bg)]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-sm text-slate-900">
+                    <span className="font-semibold text-sm">
                       {m.flag} {s.marketName}
                     </span>
                     {s.recommended && (
-                      <span className="text-[11px] font-bold text-teal-700">Top pick</span>
+                      <span className="text-[11px] font-bold text-[var(--lime-text)]">Top</span>
                     )}
                   </div>
-                  <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">{s.fitSummary}</p>
-                  {s.reasons?.[0] && (
-                    <p className="text-xs text-slate-500 mt-1.5">• {s.reasons[0]}</p>
-                  )}
+                  <p className="text-xs text-[var(--fg-muted)] mt-1.5 leading-relaxed">
+                    {s.fitSummary}
+                  </p>
                 </button>
               );
             })}
@@ -231,28 +223,27 @@ export function MarketSelector({
         </div>
       )}
 
-      {/* Real Interactive Map + Country Picker */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-7 space-y-3">
+        <div className="lg:col-span-7 space-y-2">
           <RealMarketMap
             selectedMarketId={selectedId}
             onSelectMarket={handleSelectMarket}
           />
-          <p className="text-xs text-slate-500 flex items-center gap-1.5">
-            <MapPin className="w-3.5 h-3.5 text-teal-700" />
-            Click any pin on the map or pick from the list to fly straight there.
+          <p className="text-xs text-[var(--fg-muted)] flex items-center gap-1.5">
+            <MapPin className="w-3.5 h-3.5 text-[var(--lime-text)]" />
+            Click any pin or pick from the list.
           </p>
         </div>
 
-        <div className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-4 flex flex-col gap-3">
+        <div className="lg:col-span-5 bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-4 flex flex-col gap-3">
           <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[var(--fg-subtle)] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search country or region..."
-              className="w-full min-h-[42px] pl-9 pr-3 py-2 rounded-xl border border-slate-200 focus:border-teal-600 focus:outline-none text-sm"
+              className="w-full min-h-[42px] pl-9 pr-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] text-[var(--fg)] placeholder:text-[var(--fg-subtle)] focus:border-[var(--lime)] focus:outline-none text-sm"
             />
           </div>
 
@@ -266,17 +257,17 @@ export function MarketSelector({
                   onClick={() => handleSelectMarket(m.id)}
                   className={`w-full min-h-[42px] px-3 py-2 rounded-xl text-left flex items-center justify-between gap-2 transition cursor-pointer ${
                     active
-                      ? 'bg-teal-700 text-white'
-                      : 'hover:bg-slate-100 text-slate-800'
+                      ? 'bg-[var(--lime)] text-[#0A0A0A] font-bold'
+                      : 'hover:bg-[var(--surface-2)] text-[var(--fg)]'
                   }`}
                 >
-                  <span className="text-sm font-medium flex items-center gap-2 truncate">
+                  <span className="text-sm flex items-center gap-2 truncate">
                     <span>{m.flag}</span>
                     <span className="truncate">{m.name}</span>
                   </span>
                   <span
                     className={`text-xs shrink-0 ${
-                      active ? 'text-teal-100' : 'text-slate-400'
+                      active ? 'text-[#0A0A0A]/70' : 'text-[var(--fg-subtle)]'
                     }`}
                   >
                     {m.type === 'region' ? 'Region' : m.currency}
@@ -288,11 +279,11 @@ export function MarketSelector({
         </div>
       </div>
 
-      {/* Plan length + single primary generate action */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+      {/* Plan length + primary CTA */}
+      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-2">
-          <p className="text-sm font-bold text-slate-900">
-            How long should your {selectedMarket.flag} {selectedMarket.name} plan be?
+          <p className="text-xs font-semibold text-[var(--fg-muted)]">
+            Plan length · {selectedMarket.flag} {selectedMarket.name}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             {PLAN_DURATIONS.map((d) => (
@@ -303,10 +294,10 @@ export function MarketSelector({
                   setDurationDays(d.days);
                   setCustomDays('');
                 }}
-                className={`min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-semibold transition cursor-pointer ${
+                className={`min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-bold transition cursor-pointer ${
                   !customDays && durationDays === d.days
-                    ? 'bg-slate-900 border-slate-900 text-white'
-                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                    ? 'bg-[var(--inv-bg)] border-[var(--inv-bg)] text-[var(--inv-fg)]'
+                    : 'bg-[var(--bg)] border-[var(--border)] text-[var(--fg-muted)] hover:border-[var(--border-strong)]'
                 }`}
               >
                 {d.label}
@@ -319,7 +310,7 @@ export function MarketSelector({
               value={customDays}
               onChange={(e) => setCustomDays(e.target.value)}
               placeholder="Custom"
-              className="w-20 min-h-[38px] px-2.5 rounded-xl border border-slate-200 focus:border-teal-600 focus:outline-none text-xs tabular-nums"
+              className="w-20 min-h-[38px] px-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] text-[var(--fg)] focus:border-[var(--lime)] focus:outline-none text-xs tabular-nums"
             />
           </div>
         </div>
@@ -328,7 +319,7 @@ export function MarketSelector({
           type="button"
           disabled={Boolean(buildingStep)}
           onClick={handleBuildFullMarketPackage}
-          className="min-h-[48px] px-6 py-3 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition shrink-0 cursor-pointer"
+          className="min-h-[48px] px-6 py-3 rounded-xl bg-[var(--lime)] hover:bg-[var(--lime-hover)] disabled:opacity-60 text-[#0A0A0A] text-sm font-bold inline-flex items-center justify-center gap-2 transition shrink-0 cursor-pointer"
         >
           {buildingStep ? (
             <>
@@ -338,51 +329,44 @@ export function MarketSelector({
           ) : planMatchesSelected ? (
             <>
               <RefreshCw className="w-4 h-4" />
-              Regenerate for {selectedMarket.name}
+              Regenerate
             </>
           ) : (
             <>
-              Research & Build Plan for {selectedMarket.name}
+              Build plan for {selectedMarket.name}
               <ArrowRight className="w-4 h-4" />
             </>
           )}
         </button>
       </div>
 
-      {/* Live Generation Progress */}
       {buildingStep && (
-        <div className="rounded-2xl bg-teal-50 border border-teal-200 p-4 flex items-center gap-3">
-          <Loader2 className="w-5 h-5 text-teal-700 animate-spin shrink-0" />
-          <div>
-            <p className="text-sm font-semibold text-teal-950">{buildingStep}</p>
-            <p className="text-xs text-teal-800 mt-0.5">
-              Pulling real web sources, writing your local strategy, and scheduling daily tasks...
-            </p>
-          </div>
+        <div className="rounded-2xl bg-[var(--lime-tint)] border border-[var(--lime-border)] p-4 flex items-center gap-3">
+          <Loader2 className="w-5 h-5 text-[var(--lime-text)] animate-spin shrink-0" />
+          <p className="text-sm font-semibold">{buildingStep}</p>
         </div>
       )}
 
-      {/* Ready banner if generated */}
       {snapshotMatchesSelected && planMatchesSelected && !buildingStep && (
-        <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200 p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-2xl bg-[var(--surface)] border border-[var(--lime-border)] p-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />
-            <p className="text-sm font-medium text-emerald-950">
-              Your <strong>{selectedMarket.name}</strong> snapshot, SWOT/PESTEL, and {startup.plan?.durationDays}-day plan are ready!
+            <CheckCircle2 className="w-5 h-5 text-[var(--lime-text)] shrink-0" />
+            <p className="text-sm font-medium">
+              <strong>{selectedMarket.name}</strong> snapshot, analysis, and {startup.plan?.durationDays}-day plan ready.
             </p>
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={onGoToAnalysis}
-              className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-emerald-300 bg-white hover:bg-emerald-50 text-emerald-900 text-xs font-semibold cursor-pointer"
+              className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] text-xs font-semibold cursor-pointer"
             >
-              Read Analysis
+              Analysis
             </button>
             <button
               type="button"
               onClick={onGoToToday}
-              className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+              className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[var(--lime)] text-[#0A0A0A] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
             >
               Start Day 1
               <ArrowRight className="w-3.5 h-3.5" />
@@ -391,109 +375,108 @@ export function MarketSelector({
         </div>
       )}
 
-      {/* MARKET SNAPSHOT CARD (with clean expandable details) */}
+      {/* MARKET SNAPSHOT */}
       {startup.marketSnapshot && (
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-5 shadow-sm">
-          <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-4">
+        <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 sm:p-6 space-y-5">
+          <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--border)] pb-4">
             <div>
-              <p className="text-xs font-semibold text-teal-700">
+              <p className="text-xs font-semibold text-[var(--fg-muted)]">
                 Market Snapshot · {startup.marketSnapshot.currencySymbol} {startup.marketSnapshot.currency}
               </p>
-              <h2 className="text-xl font-bold text-slate-900 mt-0.5">
+              <h2 className="text-xl font-bold mt-0.5">
                 {getMarketById(startup.marketSnapshot.marketId).flag} {startup.marketSnapshot.marketName}
               </h2>
             </div>
-            <span className="text-xs text-slate-500">
-              Competition: <strong className="text-slate-800">{startup.marketSnapshot.competition.level}</strong>
+            <span className="text-xs text-[var(--fg-muted)]">
+              Competition: <strong className="text-[var(--fg)]">{startup.marketSnapshot.competition.level}</strong>
             </span>
           </div>
 
-          {/* 3 quick scannable cards always visible */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-1.5">
-              <p className="text-xs font-semibold text-slate-500">Market size</p>
-              <p className="text-base font-bold text-slate-900">
+            <div className="p-4 rounded-xl bg-[var(--bg)] border border-[var(--border)] space-y-1.5">
+              <p className="text-xs text-[var(--fg-muted)]">Market size</p>
+              <p className="text-base font-bold">
                 {startup.marketSnapshot.estimatedMarketSize.figure}
               </p>
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <p className="text-xs text-[var(--fg-muted)] leading-relaxed">
                 {startup.marketSnapshot.estimatedMarketSize.summary}
               </p>
-              <p className="text-[11px] text-slate-400 pt-1">
+              <p className="text-[11px] text-[var(--fg-subtle)] pt-1">
                 {startup.marketSnapshot.estimatedMarketSize.source} · {startup.marketSnapshot.estimatedMarketSize.sourceDate}
               </p>
             </div>
 
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-1.5">
-              <p className="text-xs font-semibold text-slate-500">Typical pricing & spending</p>
-              <p className="text-base font-bold text-slate-900">
+            <div className="p-4 rounded-xl bg-[var(--bg)] border border-[var(--border)] space-y-1.5">
+              <p className="text-xs text-[var(--fg-muted)]">Pricing & spending</p>
+              <p className="text-base font-bold">
                 {startup.marketSnapshot.purchasingPowerAndPricing.typicalPriceLevels}
               </p>
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <p className="text-xs text-[var(--fg-muted)] leading-relaxed">
                 {startup.marketSnapshot.purchasingPowerAndPricing.summary}
               </p>
-              <p className="text-[11px] text-slate-400 pt-1">
+              <p className="text-[11px] text-[var(--fg-subtle)] pt-1">
                 {startup.marketSnapshot.purchasingPowerAndPricing.source} · {startup.marketSnapshot.purchasingPowerAndPricing.sourceDate}
               </p>
             </div>
 
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-1.5">
-              <p className="text-xs font-semibold text-slate-500">How buyers behave</p>
-              <p className="text-sm font-semibold text-slate-900">
+            <div className="p-4 rounded-xl bg-[var(--bg)] border border-[var(--border)] space-y-1.5">
+              <p className="text-xs text-[var(--fg-muted)]">Buyer behavior</p>
+              <p className="text-sm font-bold">
                 {startup.marketSnapshot.customerBehavior.willingnessToPay}
               </p>
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <p className="text-xs text-[var(--fg-muted)] leading-relaxed">
                 {startup.marketSnapshot.customerBehavior.summary}
               </p>
             </div>
           </div>
 
-          {/* Where people hang out (short, always helpful) */}
           {startup.marketSnapshot.topChannelsAndPlatforms.length > 0 && (
             <div className="space-y-2">
-              <p className="text-sm font-bold text-slate-900">Best places to find buyers here</p>
+              <p className="text-sm font-bold">Top channels</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {startup.marketSnapshot.topChannelsAndPlatforms.map((ch, idx) => (
-                  <div key={idx} className="p-3 rounded-xl border border-slate-100 bg-slate-50/60">
-                    <p className="text-sm font-semibold text-slate-900">
-                      {ch.name} <span className="text-xs font-normal text-slate-500">· {ch.category}</span>
+                  <div key={idx} className="p-3 rounded-xl border border-[var(--border)] bg-[var(--bg)]">
+                    <p className="text-sm font-semibold">
+                      {ch.name} <span className="text-xs font-normal text-[var(--fg-muted)]">· {ch.category}</span>
                     </p>
-                    <p className="text-xs text-slate-600 mt-0.5">{ch.usageNote}</p>
+                    <p className="text-xs text-[var(--fg-muted)] mt-0.5">{ch.usageNote}</p>
                   </div>
                 ))}
               </div>
             </div>
           )}
 
-          {/* Expandable deep-dive sections (hidden until pressed) */}
-          <div className="divide-y divide-slate-100 border-t border-slate-100">
+          <div className="divide-y divide-[var(--border)] border-t border-[var(--border)]">
             <ExpandableRow
               title="Local competitors"
-              subtitle={`${startup.marketSnapshot.competition.localCompetitors.length} players found`}
+              subtitle={`${startup.marketSnapshot.competition.localCompetitors.length} found`}
               open={Boolean(openSections.comp)}
               onToggle={() => toggleSection('comp')}
             >
-              <p className="text-sm text-slate-600 mb-3">{startup.marketSnapshot.competition.summary}</p>
+              <p className="text-sm text-[var(--fg-muted)] mb-3">
+                {startup.marketSnapshot.competition.summary}
+              </p>
               <div className="space-y-2">
                 {startup.marketSnapshot.competition.localCompetitors.map((c, idx) => (
-                  <div key={idx} className="p-3 rounded-xl bg-slate-50 text-xs space-y-1">
-                    <p className="font-bold text-slate-900">{c.name}</p>
-                    <p className="text-slate-600">{c.positioning}</p>
-                    <p className="text-teal-800">Gap you can use: {c.weakness}</p>
+                  <div key={idx} className="p-3 rounded-xl bg-[var(--bg)] border border-[var(--border)] text-xs space-y-1">
+                    <p className="font-bold">{c.name}</p>
+                    <p className="text-[var(--fg-muted)]">{c.positioning}</p>
+                    <p className="text-[var(--lime-text)] font-medium">Gap: {c.weakness}</p>
                   </div>
                 ))}
               </div>
             </ExpandableRow>
 
             <ExpandableRow
-              title="Language & how to approach people"
+              title="Language & outreach norms"
               subtitle={startup.marketSnapshot.languageAndCulture.primaryLanguages.join(', ')}
               open={Boolean(openSections.culture)}
               onToggle={() => toggleSection('culture')}
             >
-              <p className="text-sm text-slate-700 mb-2">
+              <p className="text-sm text-[var(--fg-muted)] mb-2">
                 {startup.marketSnapshot.languageAndCulture.outreachNorms}
               </p>
-              <ul className="space-y-1.5 text-xs text-slate-600 list-disc pl-4">
+              <ul className="space-y-1.5 text-xs text-[var(--fg-muted)] list-disc pl-4">
                 {startup.marketSnapshot.languageAndCulture.businessCultureTips.map((tip, i) => (
                   <li key={i}>{tip}</li>
                 ))}
@@ -501,36 +484,33 @@ export function MarketSelector({
             </ExpandableRow>
 
             <ExpandableRow
-              title="Rules, GDPR & local events"
-              subtitle={`${startup.marketSnapshot.regulations.length} rules · Seasonality`}
+              title="Regulations & timing"
+              subtitle={`${startup.marketSnapshot.regulations.length} rules`}
               open={Boolean(openSections.regs)}
               onToggle={() => toggleSection('regs')}
             >
               <div className="space-y-3 text-xs">
                 {startup.marketSnapshot.regulations.map((r, i) => (
-                  <div key={i} className="p-3 rounded-xl bg-slate-50">
-                    <p className="font-bold text-slate-900">{r.title}</p>
-                    <p className="text-slate-600 mt-0.5">{r.summary}</p>
-                    <p className="text-slate-800 mt-1">What it means for you: {r.impactOnStartup}</p>
+                  <div key={i} className="p-3 rounded-xl bg-[var(--bg)] border border-[var(--border)]">
+                    <p className="font-bold">{r.title}</p>
+                    <p className="text-[var(--fg-muted)] mt-0.5">{r.summary}</p>
+                    <p className="mt-1">{r.impactOnStartup}</p>
                   </div>
                 ))}
-                <div className="p-3 rounded-xl bg-amber-50/60 border border-amber-100 space-y-1">
-                  <p className="font-bold text-slate-900">Timing & local events</p>
-                  <p className="text-slate-700">Best periods: {startup.marketSnapshot.seasonalityAndEvents.peakPeriods}</p>
-                  <p className="text-slate-600">Watch holidays: {startup.marketSnapshot.seasonalityAndEvents.localHolidays}</p>
-                  {startup.marketSnapshot.seasonalityAndEvents.upcomingEventsOrCommunities.length > 0 && (
-                    <p className="text-slate-700">
-                      Communities: {startup.marketSnapshot.seasonalityAndEvents.upcomingEventsOrCommunities.join(' · ')}
-                    </p>
-                  )}
+                <div className="p-3 rounded-xl bg-[var(--red-tint)] border border-[var(--red-border)] space-y-1">
+                  <p className="font-bold">Seasonality & events</p>
+                  <p>Peak: {startup.marketSnapshot.seasonalityAndEvents.peakPeriods}</p>
+                  <p className="text-[var(--fg-muted)]">
+                    Holidays: {startup.marketSnapshot.seasonalityAndEvents.localHolidays}
+                  </p>
                 </div>
               </div>
             </ExpandableRow>
 
             {startup.marketSnapshot.sources.length > 0 && (
               <ExpandableRow
-                title="Web sources used"
-                subtitle={`${startup.marketSnapshot.sources.length} sources`}
+                title="Web sources"
+                subtitle={`${startup.marketSnapshot.sources.length}`}
                 open={Boolean(openSections.sources)}
                 onToggle={() => toggleSection('sources')}
               >
@@ -541,7 +521,7 @@ export function MarketSelector({
                       href={src.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="flex items-center justify-between gap-2 text-xs text-teal-800 hover:underline py-1"
+                      className="flex items-center justify-between gap-2 text-xs text-[var(--lime-text)] hover:underline py-1"
                     >
                       <span className="truncate">{src.title}</span>
                       <ExternalLink className="w-3.5 h-3.5 shrink-0" />
@@ -575,15 +555,13 @@ function ExpandableRow({
       <button
         type="button"
         onClick={onToggle}
-        className="w-full min-h-[40px] flex items-center justify-between gap-3 text-left cursor-pointer group"
+        className="w-full min-h-[40px] flex items-center justify-between gap-3 text-left cursor-pointer"
       >
         <div>
-          <span className="text-sm font-semibold text-slate-900 group-hover:text-teal-700 transition">
-            {title}
-          </span>
-          {subtitle && <span className="text-xs text-slate-400 ml-2">· {subtitle}</span>}
+          <span className="text-sm font-semibold">{title}</span>
+          {subtitle && <span className="text-xs text-[var(--fg-subtle)] ml-2">· {subtitle}</span>}
         </div>
-        <span className="text-xs font-medium text-teal-700 inline-flex items-center gap-1 shrink-0">
+        <span className="text-xs font-semibold text-[var(--fg-muted)] inline-flex items-center gap-1 shrink-0">
           {open ? 'Hide' : 'Show'}
           {open ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
         </span>

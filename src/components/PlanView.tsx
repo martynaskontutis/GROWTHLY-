@@ -48,30 +48,23 @@ export function PlanView({ startup, onStartupUpdated, onOpenTask, onGoToMarket }
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold text-teal-700">
+          <p className="text-xs font-semibold text-[var(--fg-muted)]">
             {market.flag} {market.name} · {startup.budgetLabel}
           </p>
-          <h1 className="text-2xl font-bold text-slate-900 mt-0.5">
-            Your step-by-step roadmap
-          </h1>
-          <p className="text-sm text-slate-600 mt-1">
-            Tap any day to open the guide, copy the local message script, or log your results.
-          </p>
+          <h1 className="text-2xl font-bold mt-0.5">Execution plan</h1>
         </div>
 
         <button
           type="button"
           onClick={onGoToMarket}
-          className="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+          className="min-h-[40px] px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-xs font-semibold cursor-pointer"
         >
           Switch country
         </button>
       </div>
 
-      {/* Plan length selector */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-slate-500 mr-1">Sprint length:</span>
           {[7, 14, 30, 90].map((d) => (
             <button
               key={d}
@@ -80,13 +73,13 @@ export function PlanView({ startup, onStartupUpdated, onOpenTask, onGoToMarket }
                 setDurationDays(d);
                 setCustomDays('');
               }}
-              className={`min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold transition cursor-pointer ${
+              className={`min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-bold transition cursor-pointer ${
                 !customDays && durationDays === d
-                  ? 'bg-slate-900 border-slate-900 text-white'
-                  : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                  ? 'bg-[var(--inv-bg)] border-[var(--inv-bg)] text-[var(--inv-fg)]'
+                  : 'bg-[var(--bg)] border-[var(--border)] text-[var(--fg-muted)]'
               }`}
             >
-              {d} days
+              {d}d
             </button>
           ))}
           <input
@@ -96,7 +89,7 @@ export function PlanView({ startup, onStartupUpdated, onOpenTask, onGoToMarket }
             value={customDays}
             onChange={(e) => setCustomDays(e.target.value)}
             placeholder="Custom"
-            className="w-20 min-h-[36px] px-2.5 rounded-xl border border-slate-200 text-xs tabular-nums"
+            className="w-20 min-h-[36px] px-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] text-[var(--fg)] text-xs tabular-nums"
           />
         </div>
 
@@ -104,7 +97,7 @@ export function PlanView({ startup, onStartupUpdated, onOpenTask, onGoToMarket }
           type="button"
           disabled={loading}
           onClick={handleGeneratePlan}
-          className="min-h-[40px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+          className="min-h-[40px] px-4 py-2 rounded-xl bg-[var(--lime)] hover:bg-[var(--lime-hover)] disabled:opacity-60 text-[#0A0A0A] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
         >
           {loading ? (
             <>
@@ -114,28 +107,27 @@ export function PlanView({ startup, onStartupUpdated, onOpenTask, onGoToMarket }
           ) : (
             <>
               <RefreshCw className="w-3.5 h-3.5" />
-              {plan ? 'Rebuild plan' : 'Generate plan'}
+              {plan ? 'Rebuild' : 'Generate'}
             </>
           )}
         </button>
       </div>
 
       {error && (
-        <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+        <div className="rounded-xl bg-[var(--red-tint)] border border-[var(--red-border)] px-4 py-3 text-sm text-[var(--red-text)]">
           {error}
         </div>
       )}
 
       {!plan ? (
-        <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-3">
-          <p className="text-base font-bold text-slate-900">Ready when you are</p>
-          <p className="text-sm text-slate-600">
-            Pick a sprint length above and hit “Generate plan” for {market.name}.
+        <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-8 text-center space-y-2">
+          <p className="text-base font-bold">No plan yet</p>
+          <p className="text-sm text-[var(--fg-muted)]">
+            Choose a duration above and press Generate.
           </p>
         </div>
       ) : (
         <>
-          {/* Milestones */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {plan.milestones.map((m, idx) => {
               const reached = startup.customersWon >= m.targetCustomers;
@@ -144,13 +136,13 @@ export function PlanView({ startup, onStartupUpdated, onOpenTask, onGoToMarket }
                   key={idx}
                   className={`p-3.5 rounded-xl border ${
                     reached
-                      ? 'bg-emerald-50/70 border-emerald-200'
-                      : 'bg-white border-slate-200'
+                      ? 'bg-[var(--lime-tint)] border-[var(--lime-border)]'
+                      : 'bg-[var(--surface)] border-[var(--border)]'
                   }`}
                 >
-                  <p className="text-xs font-semibold text-slate-500">Day {m.targetDay}</p>
-                  <p className="text-sm font-bold text-slate-900 mt-0.5">{m.label}</p>
-                  <p className="text-xs text-slate-600 tabular-nums mt-0.5">
+                  <p className="text-xs text-[var(--fg-muted)]">Day {m.targetDay}</p>
+                  <p className="text-sm font-bold mt-0.5">{m.label}</p>
+                  <p className="text-xs text-[var(--fg-muted)] tabular-nums mt-0.5">
                     {m.targetCustomers} customers
                   </p>
                 </div>
@@ -158,7 +150,6 @@ export function PlanView({ startup, onStartupUpdated, onOpenTask, onGoToMarket }
             })}
           </div>
 
-          {/* Task list */}
           <div className="space-y-2.5">
             {plan.tasks.map((task) => {
               const done = task.status === 'completed';
@@ -169,42 +160,37 @@ export function PlanView({ startup, onStartupUpdated, onOpenTask, onGoToMarket }
                   onClick={() => onOpenTask(task)}
                   className={`w-full text-left rounded-2xl border p-4 transition cursor-pointer flex items-center justify-between gap-3 ${
                     done
-                      ? 'bg-slate-50 border-slate-200/80'
-                      : 'bg-white border-slate-200 hover:border-teal-600/60'
+                      ? 'bg-[var(--bg)] border-[var(--border)] opacity-70'
+                      : 'bg-[var(--surface)] border-[var(--border)] hover:border-[var(--lime)]'
                   }`}
                 >
                   <div className="flex items-start gap-3 min-w-0">
                     <div className="pt-0.5 shrink-0">
                       {done ? (
-                        <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                        <CheckCircle2 className="w-5 h-5 text-[var(--lime-text)]" />
                       ) : (
-                        <div className="w-5 h-5 rounded-full border-2 border-slate-300" />
+                        <div className="w-5 h-5 rounded-full border-2 border-[var(--border-strong)]" />
                       )}
                     </div>
                     <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-x-2 text-xs text-slate-500">
-                        <span className="font-bold text-teal-700">Day {task.dayNumber}</span>
-                        <span>· {task.milestone}</span>
+                      <div className="flex flex-wrap items-center gap-x-2 text-xs text-[var(--fg-muted)]">
+                        <span className="font-bold text-[var(--lime-text)]">Day {task.dayNumber}</span>
                         <span>· {task.channel}</span>
                         <span className="inline-flex items-center gap-1">
                           · <Clock className="w-3 h-3" /> {task.estimatedMinutes}m
                         </span>
                       </div>
-                      <p
-                        className={`text-sm font-bold mt-0.5 ${
-                          done ? 'text-slate-500 line-through' : 'text-slate-900'
-                        }`}
-                      >
+                      <p className={`text-sm font-bold mt-0.5 ${done ? 'line-through' : ''}`}>
                         {task.title}
                       </p>
                       {task.adaptedNote && (
-                        <p className="text-xs text-teal-700 font-medium mt-0.5">
+                        <p className="text-xs text-[var(--lime-text)] font-medium mt-0.5">
                           Adapted: {task.adaptedNote}
                         </p>
                       )}
                     </div>
                   </div>
-                  <ChevronRight className="w-5 h-5 text-slate-400 shrink-0" />
+                  <ChevronRight className="w-5 h-5 text-[var(--fg-muted)] shrink-0" />
                 </button>
               );
             })}
