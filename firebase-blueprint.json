@@ -1,0 +1,126 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated user profile for either a Builder (founder) or an Investor.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "accountType": { "type": "string", "enum": ["builder", "investor"] },
+        "notificationsEnabled": { "type": "boolean" },
+        "notificationTime": { "type": "string", "maxLength": 10 },
+        "watchlistStartupIds": { "type": "array", "description": "Up to 50 saved startup IDs" },
+        "shortlistedFunderIds": { "type": "array", "description": "Up to 50 saved funder IDs" },
+        "investorProfile": { "type": "object", "description": "Optional investor thesis preferences" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "name", "accountType", "notificationsEnabled", "notificationTime", "watchlistStartupIds", "shortlistedFunderIds", "createdAt", "updatedAt"]
+    },
+    "Startup": {
+      "title": "Startup",
+      "description": "Builder startup profile including target market, AI market snapshot, business analysis, adaptive execution plan, and progress metrics.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "ideaDescription": { "type": "string", "minLength": 1, "maxLength": 3000 },
+        "offeringType": { "type": "string", "enum": ["product", "service", "both"] },
+        "targetAudience": { "type": "string", "maxLength": 1000 },
+        "industry": { "type": "string", "maxLength": 100 },
+        "founderCountry": { "type": "string", "maxLength": 100 },
+        "founderCity": { "type": "string", "maxLength": 100 },
+        "stage": { "type": "string", "enum": ["idea", "prototype", "launched"] },
+        "budgetAmount": { "type": "number" },
+        "budgetLabel": { "type": "string", "maxLength": 60 },
+        "currentProgress": { "type": "string", "maxLength": 2000 },
+        "actionsTaken": { "type": "string", "maxLength": 2000 },
+        "challenges": { "type": "string", "maxLength": 2000 },
+        "goals": { "type": "array", "description": "Up to 12 selected goals" },
+        "customerGoal": { "type": "number" },
+        "teamSize": { "type": "string", "maxLength": 80 },
+        "teamSkills": { "type": "string", "maxLength": 600 },
+        "hoursPerDay": { "type": "number" },
+        "websiteUrl": { "type": "string", "maxLength": 500 },
+        "pitchDeckUrl": { "type": "string", "maxLength": 500 },
+        "pitchDeckName": { "type": "string", "maxLength": 160 },
+        "targetMarketId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetMarketName": { "type": "string", "maxLength": 100 },
+        "marketSuggestions": { "type": "array" },
+        "marketSnapshot": { "type": "object" },
+        "businessAnalysis": { "type": "object" },
+        "plan": { "type": "object" },
+        "customersWon": { "type": "number" },
+        "leadsContacted": { "type": "number" },
+        "repliesReceived": { "type": "number" },
+        "signupsCount": { "type": "number" },
+        "streakDays": { "type": "number" },
+        "channelsTested": { "type": "array" },
+        "publicSettings": { "type": "object" },
+        "isPublic": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "ownerName", "name", "ideaDescription", "offeringType", "targetAudience", "industry", "founderCountry", "founderCity", "stage", "budgetAmount", "budgetLabel", "goals", "customerGoal", "teamSize", "hoursPerDay", "targetMarketId", "targetMarketName", "customersWon", "leadsContacted", "repliesReceived", "signupsCount", "streakDays", "channelsTested", "publicSettings", "isPublic", "createdAt", "updatedAt"]
+    },
+    "Connection": {
+      "title": "Connection",
+      "description": "Connection request between an investor and a founder, or between two partner startups.",
+      "type": "object",
+      "properties": {
+        "fromUserId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fromName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "fromRole": { "type": "string", "enum": ["builder", "investor"] },
+        "fromStartupId": { "type": "string", "maxLength": 128 },
+        "fromStartupName": { "type": "string", "maxLength": 120 },
+        "toUserId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "toName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "toStartupId": { "type": "string", "maxLength": 128 },
+        "toStartupName": { "type": "string", "maxLength": 120 },
+        "participantIds": { "type": "array", "description": "Exactly 2 participant UIDs" },
+        "type": { "type": "string", "enum": ["investor_interest", "partner_request"] },
+        "status": { "type": "string", "enum": ["pending", "accepted", "declined"] },
+        "message": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "isDemoTarget": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fromUserId", "fromName", "fromRole", "toUserId", "toName", "participantIds", "type", "status", "message", "isDemoTarget", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "In-app message inside an accepted connection thread.",
+      "type": "object",
+      "properties": {
+        "connectionId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "senderRole": { "type": "string", "enum": ["builder", "investor"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["connectionId", "senderId", "senderName", "senderRole", "text", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account & preferences (PII isolated strictly to owner)."
+    },
+    "/startups/{startupId}": {
+      "schema": { "$ref": "#/entities/Startup" },
+      "description": "Startup profiles, target market snapshots, analyses, adaptive plans, and traction metrics."
+    },
+    "/connections/{connectionId}": {
+      "schema": { "$ref": "#/entities/Connection" },
+      "description": "Connection requests between founders and investors or partner founders."
+    },
+    "/connections/{connectionId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages inside an accepted connection."
+    }
+  }
+}

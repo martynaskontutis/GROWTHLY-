@@ -1,0 +1,336 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ==================== PRIMITIVES ====================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalList(data, key, maxLen) {
+      return !(key in data) || (data[key] is list && data[key].size() <= maxLen);
+    }
+
+    function isOptionalMap(data, key) {
+      return !(key in data) || (data[key] is map);
+    }
+
+    function isBoundedStringList(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 128));
+    }
+
+    // ==================== VALIDATION BLUEPRINTS ====================
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'email', 'name', 'accountType', 'notificationsEnabled',
+          'notificationTime', 'watchlistStartupIds', 'shortlistedFunderIds',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'name', 'accountType', 'notificationsEnabled',
+          'notificationTime', 'watchlistStartupIds', 'shortlistedFunderIds',
+          'investorProfile', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.accountType in ['builder', 'investor']
+        && data.notificationsEnabled is bool
+        && data.notificationTime is string && data.notificationTime.size() <= 10
+        && isBoundedStringList(data.watchlistStartupIds, 50)
+        && isBoundedStringList(data.shortlistedFunderIds, 50)
+        && isOptionalMap(data, 'investorProfile')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStartup(data) {
+      return data.keys().hasAll([
+          'ownerId', 'ownerName', 'name', 'ideaDescription', 'offeringType',
+          'targetAudience', 'industry', 'founderCountry', 'founderCity', 'stage',
+          'budgetAmount', 'budgetLabel', 'goals', 'customerGoal', 'teamSize',
+          'hoursPerDay', 'targetMarketId', 'targetMarketName', 'customersWon',
+          'leadsContacted', 'repliesReceived', 'signupsCount', 'streakDays',
+          'channelsTested', 'publicSettings', 'isPublic', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'ownerName', 'name', 'ideaDescription', 'offeringType',
+          'targetAudience', 'industry', 'founderCountry', 'founderCity', 'stage',
+          'budgetAmount', 'budgetLabel', 'currentProgress', 'actionsTaken',
+          'challenges', 'goals', 'customerGoal', 'teamSize', 'teamSkills',
+          'hoursPerDay', 'websiteUrl', 'pitchDeckUrl', 'pitchDeckName',
+          'targetMarketId', 'targetMarketName', 'marketSuggestions',
+          'marketSnapshot', 'businessAnalysis', 'plan', 'customersWon',
+          'leadsContacted', 'repliesReceived', 'signupsCount', 'streakDays',
+          'channelsTested', 'publicSettings', 'isPublic', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 120
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.ideaDescription is string && data.ideaDescription.size() >= 1 && data.ideaDescription.size() <= 3000
+        && data.offeringType in ['product', 'service', 'both']
+        && data.targetAudience is string && data.targetAudience.size() <= 1000
+        && data.industry is string && data.industry.size() <= 100
+        && data.founderCountry is string && data.founderCountry.size() <= 100
+        && data.founderCity is string && data.founderCity.size() <= 100
+        && data.stage in ['idea', 'prototype', 'launched']
+        && data.budgetAmount is number && data.budgetAmount >= 0 && data.budgetAmount <= 10000000
+        && data.budgetLabel is string && data.budgetLabel.size() <= 60
+        && isOptionalString(data, 'currentProgress', 2000)
+        && isOptionalString(data, 'actionsTaken', 2000)
+        && isOptionalString(data, 'challenges', 2000)
+        && isBoundedStringList(data.goals, 12)
+        && data.customerGoal is number && data.customerGoal >= 1 && data.customerGoal <= 100000
+        && data.teamSize is string && data.teamSize.size() <= 80
+        && isOptionalString(data, 'teamSkills', 600)
+        && data.hoursPerDay is number && data.hoursPerDay >= 0.5 && data.hoursPerDay <= 24
+        && isOptionalString(data, 'websiteUrl', 500)
+        && isOptionalString(data, 'pitchDeckUrl', 500)
+        && isOptionalString(data, 'pitchDeckName', 160)
+        && isValidId(data.targetMarketId) && data.targetMarketId.size() <= 64
+        && data.targetMarketName is string && data.targetMarketName.size() <= 100
+        && isOptionalList(data, 'marketSuggestions', 5)
+        && isOptionalMap(data, 'marketSnapshot')
+        && isOptionalMap(data, 'businessAnalysis')
+        && isOptionalMap(data, 'plan')
+        && data.customersWon is number && data.customersWon >= 0 && data.customersWon <= 1000000
+        && data.leadsContacted is number && data.leadsContacted >= 0 && data.leadsContacted <= 1000000
+        && data.repliesReceived is number && data.repliesReceived >= 0 && data.repliesReceived <= 1000000
+        && data.signupsCount is number && data.signupsCount >= 0 && data.signupsCount <= 1000000
+        && data.streakDays is number && data.streakDays >= 0 && data.streakDays <= 3650
+        && isBoundedStringList(data.channelsTested, 50)
+        && data.publicSettings is map
+        && data.isPublic is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConnection(data) {
+      return data.keys().hasAll([
+          'fromUserId', 'fromName', 'fromRole', 'toUserId', 'toName',
+          'participantIds', 'type', 'status', 'message', 'isDemoTarget',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'fromUserId', 'fromName', 'fromRole', 'fromStartupId', 'fromStartupName',
+          'toUserId', 'toName', 'toStartupId', 'toStartupName',
+          'participantIds', 'type', 'status', 'message', 'isDemoTarget',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.fromUserId)
+        && data.fromName is string && data.fromName.size() >= 1 && data.fromName.size() <= 120
+        && data.fromRole in ['builder', 'investor']
+        && isOptionalString(data, 'fromStartupId', 128)
+        && isOptionalString(data, 'fromStartupName', 120)
+        && isValidId(data.toUserId)
+        && data.toName is string && data.toName.size() >= 1 && data.toName.size() <= 120
+        && isOptionalString(data, 'toStartupId', 128)
+        && isOptionalString(data, 'toStartupName', 120)
+        && data.participantIds is list && data.participantIds.size() == 2
+        && data.participantIds[0] is string && data.participantIds[1] is string
+        && data.fromUserId in data.participantIds
+        && data.toUserId in data.participantIds
+        && data.type in ['investor_interest', 'partner_request']
+        && data.status in ['pending', 'accepted', 'declined']
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 1000
+        && data.isDemoTarget is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMessage(data, connectionId) {
+      return data.keys().hasAll(['connectionId', 'senderId', 'senderName', 'senderRole', 'text', 'createdAt'])
+        && data.keys().hasOnly(['connectionId', 'senderId', 'senderName', 'senderRole', 'text', 'createdAt'])
+        && isValidId(data.connectionId)
+        && data.connectionId == connectionId
+        && isValidId(data.senderId)
+        && data.senderId == request.auth.uid
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 120
+        && data.senderRole in ['builder', 'investor']
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 2000
+        && data.createdAt is timestamp;
+    }
+
+    function getParentConnection(connectionId) {
+      return get(/databases/$(database)/documents/connections/$(connectionId));
+    }
+
+    function isConnectionParticipant(connectionId) {
+      return request.auth.uid in getParentConnection(connectionId).data.participantIds;
+    }
+
+    function isAcceptedConnectionParticipant(connectionId) {
+      let parent = getParentConnection(connectionId).data;
+      return request.auth.uid in parent.participantIds && parent.status == 'accepted';
+    }
+
+    // ==================== COLLECTION RULES ====================
+
+    // 1. Users (PII strictly isolated to owner)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update preferences & saved watchlists/shortlists
+          (incoming().accountType == existing().accountType &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'notificationsEnabled', 'notificationTime',
+              'watchlistStartupIds', 'shortlistedFunderIds', 'updatedAt'
+            ])) ||
+          // Action: Update investor thesis profile
+          (incoming().accountType == existing().accountType &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'investorProfile', 'updatedAt'
+            ])) ||
+          // Action: Switch peer workspace mode between builder and investor
+          (incoming().diff(existing()).affectedKeys().hasOnly([
+              'accountType', 'investorProfile', 'updatedAt'
+            ]) && incoming().accountType in ['builder', 'investor'])
+        );
+      allow delete: if false;
+    }
+
+    // 2. Startups
+    match /startups/{startupId} {
+      allow get: if isSignedIn()
+        && isValidId(startupId)
+        && (existing().ownerId == request.auth.uid || existing().isPublic == true);
+      allow list: if isSignedIn()
+        && (existing().ownerId == request.auth.uid || existing().isPublic == true);
+      allow create: if isVerifiedUser()
+        && isValidId(startupId)
+        && isValidStartup(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(startupId)
+        && isValidStartup(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Edit onboarding brief
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'ideaDescription', 'offeringType', 'targetAudience', 'industry',
+            'founderCountry', 'founderCity', 'stage', 'budgetAmount', 'budgetLabel',
+            'currentProgress', 'actionsTaken', 'challenges', 'goals', 'customerGoal',
+            'teamSize', 'teamSkills', 'hoursPerDay', 'websiteUrl', 'pitchDeckUrl',
+            'pitchDeckName', 'ownerName', 'updatedAt'
+          ]) ||
+          // Action: Update target market, AI market snapshot, analysis, or plan
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'targetMarketId', 'targetMarketName', 'marketSuggestions',
+            'marketSnapshot', 'businessAnalysis', 'plan', 'updatedAt'
+          ]) ||
+          // Action: Complete task, log evidence, adapt plan, and update traction counters
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'plan', 'customersWon', 'leadsContacted', 'repliesReceived',
+            'signupsCount', 'streakDays', 'channelsTested', 'updatedAt'
+          ]) ||
+          // Action: Update public profile visibility settings
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'publicSettings', 'isPublic', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedUser()
+        && isValidId(startupId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // 3. Connections
+    match /connections/{connectionId} {
+      allow get: if isSignedIn()
+        && isValidId(connectionId)
+        && request.auth.uid in existing().participantIds;
+      allow list: if isSignedIn()
+        && request.auth.uid in existing().participantIds;
+      allow create: if isVerifiedUser()
+        && isValidId(connectionId)
+        && isValidConnection(incoming())
+        && incoming().fromUserId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          incoming().status == 'pending' ||
+          (incoming().isDemoTarget == true && incoming().status == 'accepted')
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(connectionId)
+        && isValidConnection(incoming())
+        && existing().status == 'pending'
+        && existing().toUserId == request.auth.uid
+        && incoming().fromUserId == existing().fromUserId
+        && incoming().toUserId == existing().toUserId
+        && incoming().participantIds == existing().participantIds
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && incoming().status in ['accepted', 'declined'];
+      allow delete: if false;
+
+      // 4. Connection Messages (Master Gate to parent connection)
+      match /messages/{messageId} {
+        allow get: if isSignedIn()
+          && isValidId(connectionId)
+          && isValidId(messageId)
+          && isConnectionParticipant(connectionId);
+        allow list: if isSignedIn()
+          && isValidId(connectionId)
+          && isConnectionParticipant(connectionId);
+        allow create: if isVerifiedUser()
+          && isValidId(connectionId)
+          && isValidId(messageId)
+          && isValidMessage(incoming(), connectionId)
+          && incoming().senderId == request.auth.uid
+          && incoming().createdAt == request.time
+          && isAcceptedConnectionParticipant(connectionId);
+        allow update, delete: if false;
+      }
+    }
+  }
+}

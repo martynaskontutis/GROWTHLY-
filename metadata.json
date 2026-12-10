@@ -1,0 +1,6 @@
+{
+  "name": "FirstHundred",
+  "description": "AI-powered adaptive startup execution and matching platform helping new founders win their first 100 customers with €0 budget, tailored to any target market.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
